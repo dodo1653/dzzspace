@@ -6,11 +6,11 @@ interface CliToolbarProps {
 }
 
 const CLIS = [
-  { label: 'claude', cmd: 'claude', color: '#b88a5c' },
-  { label: 'opencode', cmd: 'opencode', color: '#d4a373' },
-  { label: 'kilo', cmd: 'kilo', color: '#b483d4' },
-  { label: 'codex', cmd: 'codex', color: '#4cc2a0' },
-  { label: 'gemini', cmd: 'gemini', color: '#6d8ae8' },
+  { label: 'claude', cmd: 'claude' },
+  { label: 'opencode', cmd: 'opencode' },
+  { label: 'kilo', cmd: 'kilo' },
+  { label: 'codex', cmd: 'codex' },
+  { label: 'gemini', cmd: 'gemini' },
 ]
 
 const CliToolbar: React.FC<CliToolbarProps> = ({ paneId, onRunCommand }) => {
@@ -20,7 +20,6 @@ const CliToolbar: React.FC<CliToolbarProps> = ({ paneId, onRunCommand }) => {
         <button
           key={cli.label}
           className="cli-btn"
-          style={{ '--cli-color': cli.color } as React.CSSProperties}
           onClick={(e) => {
             e.stopPropagation()
             onRunCommand(cli.cmd, paneId)

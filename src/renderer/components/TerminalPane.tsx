@@ -79,12 +79,17 @@ const TerminalPane: React.FC<TerminalPaneProps> = ({ pane, paneIndex, isActive, 
     setResetKey((k) => k + 1)
   }, [pane.terminalId])
 
-  const handleRunCommand = useCallback((command: string, targetPaneId: string) => {
+  const handleRunCommand = useCallback(async (command: string, targetPaneId: string) => {
     const termId = useTerminalStore.getState().getTermId(targetPaneId)
     if (termId) {
-      window.dzz.pty.write(termId, command + '\n').catch((err: Error) => {
-        console.error('CliToolbar write failed:', err)
-      })
+      try {
+        await window.dzz.pty.write(termId, command + '\n')
+      } catch (err) {
+        console.error('CliToolbar write error:', err)
+      }
+    } else {
+      const allTerms = useTerminalStore.getState().terminals
+      console.warn('CliToolbar: no termId for pane', targetPaneId, 'known panes:', Object.keys(allTerms))
     }
   }, [])
 
