@@ -266,13 +266,42 @@
 }
 
 .cli-toolbar {
-  border-bottom: 0.5px solid rgba(255,255,255,0.02);
-  background: rgba(8,8,12,0.3);
-  backdrop-filter: blur(4px);
+  display: flex;
+  gap: 3px;
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  z-index: 15;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  pointer-events: none;
 }
 
-.cli-toolbar:hover {
-  background: rgba(8,8,12,0.5);
+.pane-body:hover .cli-toolbar {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.cli-btn {
+  padding: 1px 6px;
+  font-size: 9px;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: lowercase;
+  line-height: 1.6;
+  cursor: pointer;
+  border-radius: 0;
+  background: rgba(8,8,12,0.6);
+  border: 0.5px solid rgba(255,255,255,0.04);
+  color: rgba(255,255,255,0.15);
+  transition: color 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+}
+
+.cli-btn:hover {
+  color: var(--cli-color);
+  border-color: color-mix(in srgb, var(--cli-color) 40%, transparent);
+  background: color-mix(in srgb, var(--cli-color) 8%, rgba(8,8,12,0.85));
 }
 
 .pane-footer {

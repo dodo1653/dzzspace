@@ -82,7 +82,9 @@ const TerminalPane: React.FC<TerminalPaneProps> = ({ pane, paneIndex, isActive, 
   const handleRunCommand = useCallback((command: string, targetPaneId: string) => {
     const termId = useTerminalStore.getState().getTermId(targetPaneId)
     if (termId) {
-      window.dzz.pty.write(termId, command + '\n')
+      window.dzz.pty.write(termId, command + '\n').catch((err: Error) => {
+        console.error('CliToolbar write failed:', err)
+      })
     }
   }, [])
 
@@ -102,8 +104,8 @@ const TerminalPane: React.FC<TerminalPaneProps> = ({ pane, paneIndex, isActive, 
         onSelect={handleSelect}
         onRefresh={handleReset}
       />
-      <CliToolbar paneId={pane.id} onRunCommand={handleRunCommand} />
       <div className="pane-body">
+        <CliToolbar paneId={pane.id} onRunCommand={handleRunCommand} />
         <TerminalInstance
           key={resetKey}
           paneId={pane.id}
