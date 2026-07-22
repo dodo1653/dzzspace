@@ -1,7 +1,31 @@
 import { app, BrowserWindow, ipcMain, dialog } from 'electron'
 import { join } from 'path'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import { autoUpdater } from 'electron-updater'
 import { registerPtyHandlers } from './pty'
+
+let storePath: string | null = null
+
+function getStorePath(): string {
+  if (storePath) return storePath
+  const dir = join(app.getPath('userData'), 'dzzspace-store')
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true })
+  storePath = join(dir, 'state.json')
+  return storePath
+}
+
+function readStore(): Record<string, unknown> {
+  try {
+    const raw = readFileSync(getStorePath(), 'utf-8')
+    return JSON.parse(raw)
+  } catch {
+    return {}
+  }
+}
+
+function writeStore(data: Record<string, unknown>) {
+  writeFileSync(getStorePath(), JSON.stringify(data, null, 2), 'utf-8')
+}
 
 let mainWindow: BrowserWindow | null = null
 
@@ -113,6 +137,16 @@ ipcMain.on('window:close', () => {
 
 ipcMain.handle('window:isMaximized', () => {
   return mainWindow?.isMaximized() ?? false
+})
+
+ipcMain.handle('store:get', (_event, key: string) => {
+  return readStore()[key] ?? null
+})
+
+ipcMain.handle('store:set', (_event, key: string, value: unknown) => {
+  const data = readStore()
+  data[key] = value
+  writeStore(data)
 })
 
 ipcMain.handle('dialog:selectDirectory', async () => {

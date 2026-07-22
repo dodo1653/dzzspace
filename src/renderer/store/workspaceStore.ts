@@ -65,6 +65,30 @@ interface WorkspaceState {
   goBackToLanding: () => void
 }
 
+interface PersistedState {
+  view: ViewState
+  workspaces: Workspace[]
+  activeWorkspaceId: string | null
+  activePaneId: string | null
+}
+
+function sanitizeForSave(state: WorkspaceState): PersistedState {
+  return {
+    view: state.view,
+    activeWorkspaceId: state.activeWorkspaceId,
+    activePaneId: state.activePaneId,
+    workspaces: state.workspaces.map((w) => ({
+      ...w,
+      panes: w.panes.map((p) => ({
+        ...p,
+        terminalId: null,
+        status: 'starting' as const,
+        exitCode: null
+      }))
+    }))
+  }
+}
+
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
   view: 'landing',
   workspaces: [],
@@ -249,3 +273,29 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     set({ view: 'landing', activeWorkspaceId: null, activePaneId: null })
   }
 }))
+
+async function loadPersistedState() {
+  try {
+    const raw = await window.dzz.store.get('workspaceState')
+    if (!raw) return
+    const parsed: Partial<WorkspaceState> = typeof raw === 'string' ? JSON.parse(raw) : raw
+    useWorkspaceStore.setState({
+      view: parsed.view ?? 'landing',
+      workspaces: parsed.workspaces ?? [],
+      activeWorkspaceId: parsed.activeWorkspaceId ?? null,
+      activePaneId: parsed.activePaneId ?? null,
+      workspaceSwitchCount: 0
+    })
+  } catch {}
+}
+loadPersistedState()
+
+let persistTimer: ReturnType<typeof setTimeout> | null = null
+
+useWorkspaceStore.subscribe((state) => {
+  if (persistTimer) clearTimeout(persistTimer)
+  persistTimer = setTimeout(() => {
+    const sanitized = sanitizeForSave(state)
+    window.dzz.store.set('workspaceState', JSON.stringify(sanitized))
+  }, 300)
+})

@@ -72,9 +72,9 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
       cursorBlink: true,
       cursorStyle: 'block',
       cursorWidth: 1,
-      allowTransparency: false,
+      allowTransparency: true,
       theme: {
-        background: '#0c0c12',
+        background: 'rgba(12,12,18,0.75)',
         foreground: '#e0e0e8',
         cursor: '#d4a373',
         cursorAccent: '#0c0c12',
