@@ -40,7 +40,7 @@ export class PremiumRenderer {
   private fontLoadAttempted = false
 
   constructor() {
-    this.fontFamily = "'JetBrains Mono', Consolas, 'Courier New', monospace"
+    this.fontFamily = "'Iosevka Term Medium', 'JetBrains Mono', Consolas, 'Courier New', monospace"
     this.measureCanvas = document.createElement('canvas')
     this.measureCanvas.width = 512
     this.measureCanvas.height = 128

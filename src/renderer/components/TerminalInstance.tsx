@@ -17,7 +17,7 @@ interface TerminalInstanceProps {
   onProfileChange?: (profile: string) => void
 }
 
-const FONT_FAMILY = "'JetBrains Mono', Consolas, 'Courier New', monospace"
+const FONT_FAMILY = "'Iosevka Term Medium', 'JetBrains Mono', Consolas, 'Courier New', monospace"
 
 const TerminalInstance: React.FC<TerminalInstanceProps> = ({
   paneId,
@@ -67,11 +67,11 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
       fontSize: profile.fontSize,
       lineHeight: profile.lineHeight,
       letterSpacing: profile.letterSpacing,
-      fontWeight: '400',
-      fontWeightBold: '600',
-      cursorBlink: true,
+      fontWeight: '500',
+      fontWeightBold: '700',
+      cursorBlink: false,
       cursorStyle: 'block',
-      cursorWidth: 1,
+      cursorWidth: 2,
       allowTransparency: true,
       theme: {
         background: 'rgba(12,12,18,0.75)',

@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useMemo } from 'react'
 import PaneHeader from './PaneHeader'
 import PaneFooter from './PaneFooter'
+import CliToolbar from './CliToolbar'
 import TerminalInstance from './TerminalInstance'
 import { useWorkspaceStore } from '../store/workspaceStore'
 import { useTerminalStore } from '../store/terminalStore'
@@ -78,6 +79,13 @@ const TerminalPane: React.FC<TerminalPaneProps> = ({ pane, paneIndex, isActive, 
     setResetKey((k) => k + 1)
   }, [pane.terminalId])
 
+  const handleRunCommand = useCallback((command: string, targetPaneId: string) => {
+    const termId = useTerminalStore.getState().getTermId(targetPaneId)
+    if (termId) {
+      window.dzz.pty.write(termId, command + '\n')
+    }
+  }, [])
+
   return (
     <div
       className={`pane-container ${isActive ? 'active' : ''} pane-entrance`}
@@ -94,6 +102,7 @@ const TerminalPane: React.FC<TerminalPaneProps> = ({ pane, paneIndex, isActive, 
         onSelect={handleSelect}
         onRefresh={handleReset}
       />
+      <CliToolbar paneId={pane.id} onRunCommand={handleRunCommand} />
       <div className="pane-body">
         <TerminalInstance
           key={resetKey}
