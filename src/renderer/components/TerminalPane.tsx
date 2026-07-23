@@ -1,8 +1,7 @@
-import React, { useState, useCallback, useMemo, useRef } from 'react'
+import React, { useState, useCallback, useMemo } from 'react'
 import PaneHeader from './PaneHeader'
 import PaneFooter from './PaneFooter'
-import CliToolbar from './CliToolbar'
-import TerminalInstance, { TerminalHandle } from './TerminalInstance'
+import TerminalInstance from './TerminalInstance'
 import { useWorkspaceStore } from '../store/workspaceStore'
 import { useTerminalStore } from '../store/terminalStore'
 import { PaneConfig, LayoutPreset } from '../types'
@@ -28,7 +27,6 @@ const TerminalPane: React.FC<TerminalPaneProps> = ({ pane, paneIndex, isActive, 
   const addPane = useWorkspaceStore((s) => s.addPane)
   const registerTerminal = useTerminalStore((s) => s.registerTerminal)
   const [cwd, setCwd] = useState('~')
-  const termRef = useRef<TerminalHandle>(null)
 
   const maxPanes = layout ? (LAYOUT_MAX[String(layout)] ?? 9) : 9
   const hideAddButton = paneCount >= maxPanes
@@ -95,9 +93,7 @@ const TerminalPane: React.FC<TerminalPaneProps> = ({ pane, paneIndex, isActive, 
         onRefresh={handleReset}
       />
       <div className="pane-body">
-        <CliToolbar write={(data) => termRef.current?.write(data)} />
         <TerminalInstance
-          ref={termRef}
           paneId={pane.id}
           terminalId={null}
           workspaceCwd={workspaceCwd}
