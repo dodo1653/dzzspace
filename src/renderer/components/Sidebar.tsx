@@ -2,6 +2,8 @@ import React, { useState, useCallback } from 'react'
 import { useWorkspaceStore } from '../store/workspaceStore'
 import { IconArrowLeft, IconGrid, IconPlus, IconTrash } from './icons'
 import { playClick, playCreate, playSwitch, playLandingClick } from '../utils/sound'
+import AgentConfigurator from './AgentConfigurator'
+import { AgentConfig } from '../types'
 
 const Sidebar: React.FC = () => {
   const workspaces = useWorkspaceStore((s) => s.workspaces)
@@ -9,10 +11,14 @@ const Sidebar: React.FC = () => {
   const selectWorkspace = useWorkspaceStore((s) => s.selectWorkspace)
   const deleteWorkspaceStore = useWorkspaceStore((s) => s.deleteWorkspace)
   const createWorkspace = useWorkspaceStore((s) => s.createWorkspace)
+  const updateAgentConfig = useWorkspaceStore((s) => s.updateWorkspaceAgentConfig)
+  const renameWorkspace = useWorkspaceStore((s) => s.renameWorkspace)
   const goBackToLanding = useWorkspaceStore((s) => s.goBackToLanding)
   const [showCreate, setShowCreate] = useState(false)
   const [newName, setNewName] = useState('')
   const [newDir, setNewDir] = useState('')
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editName, setEditName] = useState('')
 
   const handleBrowse = async () => {
     const selected = await window.dzz.dialog.selectDirectory()
@@ -225,6 +231,7 @@ const Sidebar: React.FC = () => {
         {workspaces.map((ws) => {
           const isActive = ws.id === activeId
           return (
+            <>
             <div
               key={ws.id}
               className="sidebar-item"
@@ -244,15 +251,15 @@ const Sidebar: React.FC = () => {
                 if (!isActive) {
                   e.currentTarget.style.background = 'rgba(255,255,255,0.015)'
                 }
-                const btn = e.currentTarget.querySelector('.sidebar-delete-btn') as HTMLElement
-                if (btn) btn.style.opacity = '1'
+                const btns = e.currentTarget.querySelectorAll('.sidebar-delete-btn, .sidebar-edit-btn') as NodeListOf<HTMLElement>
+                btns.forEach((b) => { b.style.opacity = '1' })
               }}
               onMouseLeave={(e) => {
                 if (!isActive) {
                   e.currentTarget.style.background = 'transparent'
                 }
-                const btn = e.currentTarget.querySelector('.sidebar-delete-btn') as HTMLElement
-                if (btn) btn.style.opacity = '0'
+                const btns = e.currentTarget.querySelectorAll('.sidebar-delete-btn, .sidebar-edit-btn') as NodeListOf<HTMLElement>
+                btns.forEach((b) => { b.style.opacity = '0' })
               }}
             >
               <div style={{
@@ -282,33 +289,128 @@ const Sidebar: React.FC = () => {
                   </>
                 )}
               </div>
-              <button
-                className="sidebar-delete-btn"
-                onClick={(e) => handleDelete(e, ws.id, ws.panes)}
-                style={{
-                  position: 'absolute',
-                  top: 10,
-                  right: 10,
-                  padding: 4,
-                  borderRadius: 4,
-                  color: 'var(--dim)',
-                  opacity: 0,
-                  transition: 'opacity 0.12s ease, color 0.12s ease, background 0.12s ease',
-                  display: 'flex'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.color = 'var(--error)'
-                  e.currentTarget.style.background = 'rgba(227,86,124,0.1)'
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.color = 'var(--dim)'
-                  e.currentTarget.style.background = 'transparent'
-                }}
-                title="Delete workspace"
-              >
-                <IconTrash size={12} />
-              </button>
+              <div style={{
+                position: 'absolute',
+                top: 10,
+                right: 10,
+                display: 'flex',
+                gap: 2
+              }}>
+                <button
+                  className="sidebar-edit-btn"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setEditingId(editingId === ws.id ? null : ws.id)
+                    setEditName(ws.name)
+                    playClick()
+                  }}
+                  style={{
+                    padding: 4,
+                    borderRadius: 4,
+                    color: editingId === ws.id ? '#7c8cd4' : 'var(--dim)',
+                    opacity: 0,
+                    transition: 'opacity 0.12s ease, color 0.12s ease, background 0.12s ease',
+                    display: 'flex',
+                    background: editingId === ws.id ? 'rgba(124,140,212,0.1)' : 'transparent'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.color = '#7c8cd4'
+                    e.currentTarget.style.background = 'rgba(124,140,212,0.1)'
+                  }}
+                  onMouseLeave={(e) => {
+                    if (editingId !== ws.id) {
+                      e.currentTarget.style.color = 'var(--dim)'
+                      e.currentTarget.style.background = 'transparent'
+                    }
+                  }}
+                  title="Edit workspace"
+                >
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M11.5 2.5a1.5 1.5 0 012 2l-9 9L2 14l.5-2.5 9-9z" />
+                  </svg>
+                </button>
+                <button
+                  className="sidebar-delete-btn"
+                  onClick={(e) => handleDelete(e, ws.id, ws.panes)}
+                  style={{
+                    padding: 4,
+                    borderRadius: 4,
+                    color: 'var(--dim)',
+                    opacity: 0,
+                    transition: 'opacity 0.12s ease, color 0.12s ease, background 0.12s ease',
+                    display: 'flex'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.color = 'var(--error)'
+                    e.currentTarget.style.background = 'rgba(227,86,124,0.1)'
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.color = 'var(--dim)'
+                    e.currentTarget.style.background = 'transparent'
+                  }}
+                  title="Delete workspace"
+                >
+                  <IconTrash size={12} />
+                </button>
+              </div>
             </div>
+            {editingId === ws.id && (
+              <div style={{
+                padding: '8px 16px 16px',
+                borderBottom: '0.5px solid rgba(255,255,255,0.02)',
+                background: 'rgba(255,255,255,0.008)'
+              }}>
+                <div style={{
+                  fontFamily: 'var(--font-sans)',
+                  fontSize: 10,
+                  fontWeight: 500,
+                  letterSpacing: '0.08em',
+                  textTransform: 'uppercase',
+                  color: 'var(--dim)',
+                  marginBottom: 8
+                }}>
+                  Name
+                </div>
+                <input
+                  autoFocus
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && editName.trim()) {
+                      renameWorkspace(ws.id, editName.trim())
+                    }
+                    if (e.key === 'Escape') {
+                      setEditingId(null)
+                    }
+                    e.stopPropagation()
+                  }}
+                  onBlur={() => {
+                    if (editName.trim()) {
+                      renameWorkspace(ws.id, editName.trim())
+                    }
+                  }}
+                  style={{
+                    width: '100%',
+                    padding: '8px 10px',
+                    background: 'rgba(0,0,0,0.25)',
+                    border: '0.5px solid rgba(255,255,255,0.04)',
+                    borderRadius: 6,
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: 12,
+                    color: 'var(--text)',
+                    outline: 'none',
+                    marginBottom: 14
+                  }}
+                  onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--accent-dim)' }}
+                  onBlurCapture={(e) => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.04)' }}
+                />
+                <AgentConfigurator
+                  value={ws.agentConfig || { agents: [], count: ws.panes.length }}
+                  onChange={(config) => updateAgentConfig(ws.id, config)}
+                />
+              </div>
+            )}
+            </>
           )
         })}
       </div>

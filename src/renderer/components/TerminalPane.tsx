@@ -69,10 +69,11 @@ const TerminalPane: React.FC<TerminalPaneProps> = ({ pane, paneIndex, isActive, 
   }, [pane.id, setActivePane])
 
   const onTerminalDataRef = useMemo(() => () => {}, [])
+  const initCommand = pane.agent || ''
 
   const handleReset = useCallback(() => {
     if (pane.terminalId) {
-      window.dzz.pty.write(pane.terminalId, '\x1bc')
+      window.dzz.pty.write(pane.terminalId, '\x1bc').catch(() => {})
     }
   }, [pane.terminalId])
 
@@ -102,6 +103,7 @@ const TerminalPane: React.FC<TerminalPaneProps> = ({ pane, paneIndex, isActive, 
           onExit={handleExit}
           onCwdChange={setCwd}
           onProfileChange={handleProfileChange}
+          initCommand={initCommand}
         />
       </div>
       <PaneFooter pane={pane} cwd={cwd} />

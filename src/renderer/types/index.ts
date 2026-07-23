@@ -7,6 +7,12 @@ export interface PaneConfig {
   terminalId: string | null
   status: 'starting' | 'running' | 'exited' | 'error'
   exitCode: number | null
+  agent?: string
+}
+
+export interface AgentConfig {
+  agents: string[]
+  count: number
 }
 
 export interface Workspace {
@@ -17,6 +23,7 @@ export interface Workspace {
   layout: LayoutPreset
   createdAt: number
   lastOpened: number
+  agentConfig?: AgentConfig
 }
 
 export type ViewState = 'landing' | 'workspace'

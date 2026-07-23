@@ -3,6 +3,8 @@ import logoImage from '../assets/logo.png'
 import { useWorkspaceStore } from '../store/workspaceStore'
 import { IconTrash } from './icons'
 import { playLandingClick, playLandingCreate, playLandingSwitch, playLandingDelete, playLandingHover } from '../utils/sound'
+import AgentConfigurator from './AgentConfigurator'
+import { AgentConfig } from '../types'
 
 function truncatePath(path: string, maxLen = 40): string {
   if (path.length <= maxLen) return path
@@ -28,6 +30,7 @@ const LandingScreen: React.FC = () => {
   const [dir, setDir] = useState('')
   const [showCreate, setShowCreate] = useState(false)
   const [hovered, setHovered] = useState<string | null>(null)
+  const [agentConfig, setAgentConfig] = useState<AgentConfig>({ agents: [], count: 4 })
 
   const handleBrowse = async () => {
     const selected = await window.dzz.dialog.selectDirectory()
@@ -36,16 +39,19 @@ const LandingScreen: React.FC = () => {
 
   const handleCreate = () => {
     const wsName = name.trim() || `workspace-${workspaces.length + 1}`
-    createWorkspace(wsName, dir)
+    const hasAgents = agentConfig.agents.length > 0
+    createWorkspace(wsName, dir, hasAgents ? agentConfig : undefined)
     playLandingCreate()
     setName('')
     setDir('')
+    setAgentConfig({ agents: [], count: 4 })
     setShowCreate(false)
   }
 
   const handleCancel = () => {
     setName('')
     setDir('')
+    setAgentConfig({ agents: [], count: 4 })
     setShowCreate(false)
   }
 
@@ -297,6 +303,7 @@ const LandingScreen: React.FC = () => {
                     dir={dir} onBrowse={handleBrowse}
                     onSubmit={handleCreate} onCancel={handleCancel}
                     canSubmit={!!dir}
+                    agentConfig={agentConfig} onAgentConfigChange={setAgentConfig}
                   />
                 )}
               </div>
@@ -330,6 +337,7 @@ const LandingScreen: React.FC = () => {
                 dir={dir} onBrowse={handleBrowse}
                 onSubmit={handleCreate} onCancel={() => {}}
                 canSubmit={!!dir}
+                agentConfig={agentConfig} onAgentConfigChange={setAgentConfig}
               />
             </div>
           )}
@@ -347,9 +355,11 @@ interface CreateFormProps {
   onSubmit: () => void
   onCancel: () => void
   canSubmit: boolean
+  agentConfig: AgentConfig
+  onAgentConfigChange: (config: AgentConfig) => void
 }
 
-const CreateForm: React.FC<CreateFormProps> = ({ name, onNameChange, dir, onBrowse, onSubmit, onCancel, canSubmit }) => (
+const CreateForm: React.FC<CreateFormProps> = ({ name, onNameChange, dir, onBrowse, onSubmit, onCancel, canSubmit, agentConfig, onAgentConfigChange }) => (
   <div>
     <input
       autoFocus
@@ -461,6 +471,8 @@ const CreateForm: React.FC<CreateFormProps> = ({ name, onNameChange, dir, onBrow
         {dir ? 'Change' : 'Browse'}
       </span>
     </div>
+
+    <AgentConfigurator value={agentConfig} onChange={onAgentConfigChange} />
 
     <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
       <button

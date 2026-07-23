@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { Workspace, PaneConfig, LayoutPreset, ViewState } from '../types'
+import { Workspace, PaneConfig, LayoutPreset, ViewState, AgentConfig } from '../types'
 
 const NICKNAMES = [
   'Gizmo', 'Pickle', 'Mochi', 'Ziggy', 'Pepper', 'Waffle', 'Tofu', 'Boba',
@@ -30,7 +30,7 @@ function pickRandom<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)]
 }
 
-function createPanes(count: number): PaneConfig[] {
+function createPanes(count: number, agents?: string[]): PaneConfig[] {
   const shuffledNames = shuffle(NICKNAMES)
   const shuffledColors = shuffle(COLORS)
   return Array.from({ length: count }, (_, i) => ({
@@ -39,9 +39,12 @@ function createPanes(count: number): PaneConfig[] {
     color: shuffledColors[i % shuffledColors.length],
     terminalId: null,
     status: 'starting' as const,
-    exitCode: null
+    exitCode: null,
+    agent: agents?.[i % agents.length] || undefined
   }))
 }
+
+const LAYOUT_FOR_COUNT: Record<number, LayoutPreset> = { 1: 1, 2: '2v', 4: 4, 6: 6, 9: 9 }
 
 interface WorkspaceState {
   view: ViewState
@@ -51,10 +54,12 @@ interface WorkspaceState {
   workspaceSwitchCount: number
 
   setView: (view: ViewState) => void
-  createWorkspace: (name: string, cwd?: string) => void
+  createWorkspace: (name: string, cwd?: string, agentConfig?: AgentConfig) => void
   deleteWorkspace: (id: string) => void
   selectWorkspace: (id: string) => void
+  updateWorkspaceAgentConfig: (wsId: string, config: AgentConfig) => void
   setLayout: (layout: LayoutPreset) => void
+  renameWorkspace: (id: string, name: string) => void
   renamePane: (paneId: string, name: string) => void
   setActivePane: (paneId: string) => void
   setPaneStatus: (paneId: string, status: PaneConfig['status'], exitCode?: number | null) => void
@@ -98,16 +103,20 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
   setView: (view) => set({ view }),
 
-  createWorkspace: (name, cwd = '') => {
+  createWorkspace: (name, cwd = '', agentConfig?: AgentConfig) => {
     const id = `ws-${Date.now()}`
+    const count = agentConfig?.count || 4
+    const agents = agentConfig?.agents
+    const panes = createPanes(count, agents)
     const ws: Workspace = {
       id,
       name,
       cwd,
-      panes: createPanes(4),
-      layout: 4,
+      panes,
+      layout: LAYOUT_FOR_COUNT[count] || 4,
       createdAt: Date.now(),
-      lastOpened: Date.now()
+      lastOpened: Date.now(),
+      agentConfig: agentConfig || undefined
     }
     set((s) => ({
       workspaces: [...s.workspaces, ws],
@@ -137,6 +146,24 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         activePaneId: wasActive ? remaining[0].panes[0]?.id || null : s.activePaneId
       }
     })
+  },
+
+  updateWorkspaceAgentConfig: (wsId: string, config: AgentConfig) => {
+    const ws = get().workspaces.find((w) => w.id === wsId)
+    if (!ws) return
+    const count = config.count
+    const agents = config.agents
+    const panes = createPanes(count, agents)
+    const isActive = get().activeWorkspaceId === wsId
+    set((s) => ({
+      workspaces: s.workspaces.map((w) =>
+        w.id === wsId
+          ? { ...w, panes, layout: LAYOUT_FOR_COUNT[count] || w.layout, agentConfig: config }
+          : w
+      ),
+      activePaneId: isActive ? panes[0]?.id || null : s.activePaneId,
+      workspaceSwitchCount: isActive ? s.workspaceSwitchCount + 1 : s.workspaceSwitchCount
+    }))
   },
 
   selectWorkspace: (id) => {
@@ -188,6 +215,14 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
         w.id === wsId ? { ...w, panes: newPanes, layout } : w
       ),
       workspaceSwitchCount: s.workspaceSwitchCount + 1
+    }))
+  },
+
+  renameWorkspace: (id, name) => {
+    set((s) => ({
+      workspaces: s.workspaces.map((w) =>
+        w.id === id ? { ...w, name } : w
+      )
     }))
   },
 

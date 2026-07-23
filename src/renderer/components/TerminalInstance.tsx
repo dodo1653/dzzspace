@@ -15,6 +15,7 @@ interface TerminalInstanceProps {
   onExit: (exitCode: number) => void
   onCwdChange: (cwd: string) => void
   onProfileChange?: (profile: string) => void
+  initCommand?: string
 }
 
 export interface TerminalHandle {
@@ -31,7 +32,8 @@ const TerminalInstance = forwardRef<TerminalHandle, TerminalInstanceProps>(({
   onTerminalData,
   onExit,
   onCwdChange,
-  onProfileChange
+  onProfileChange,
+  initCommand
 }, ref) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const termRef = useRef<Terminal | null>(null)
@@ -42,6 +44,7 @@ const TerminalInstance = forwardRef<TerminalHandle, TerminalInstanceProps>(({
   const profileRef = useRef<string>('default')
   const ptyIdRef = useRef<string | null>(null)
   const pendingRef = useRef<string[]>([])
+  const exitedRef = useRef(false)
 
   const applyProfile = useCallback((name: string, _renderer: PremiumRenderer, term: Terminal) => {
     const p = PROFILES[name] || PROFILES.default
@@ -151,6 +154,12 @@ const TerminalInstance = forwardRef<TerminalHandle, TerminalInstanceProps>(({
       })
     })
 
+    if (initCommand) {
+      window.dzz.pty.write(id, `${initCommand}\r`).catch((err: Error) => {
+        console.error('Init command write failed:', err)
+      })
+    }
+
     let cwd = ''
     if (id) {
       window.dzz.pty.getCwd(id).then((path) => {
@@ -176,6 +185,7 @@ const TerminalInstance = forwardRef<TerminalHandle, TerminalInstanceProps>(({
 
     const exitCleanup = window.dzz.pty.onExit(id, (exitCode) => {
       if (!mountedRef.current) return
+      exitedRef.current = true
       onExit(exitCode)
     })
 
@@ -202,7 +212,9 @@ const TerminalInstance = forwardRef<TerminalHandle, TerminalInstanceProps>(({
           fitAddon.fit()
           const dims = fitAddon.proposeDimensions()
           if (dims && dims.cols > 0 && dims.rows > 0) {
-            window.dzz.pty.resize(id, dims.cols, dims.rows)
+            if (!exitedRef.current) {
+              window.dzz.pty.resize(id, dims.cols, dims.rows).catch(() => {})
+            }
             if (term.rows > 0) term.refresh(0, term.rows - 1)
           } else {
             doFit(retries + 1)
@@ -220,7 +232,9 @@ const TerminalInstance = forwardRef<TerminalHandle, TerminalInstanceProps>(({
         fitAddon.fit()
         const dims = fitAddon.proposeDimensions()
         if (dims && dims.cols > 0 && dims.rows > 0) {
-          window.dzz.pty.resize(id, dims.cols, dims.rows)
+          if (!exitedRef.current) {
+            window.dzz.pty.resize(id, dims.cols, dims.rows).catch(() => {})
+          }
           if (term.rows > 0) term.refresh(0, term.rows - 1)
         }
       } catch {
@@ -250,12 +264,15 @@ const TerminalInstance = forwardRef<TerminalHandle, TerminalInstanceProps>(({
         rendererRef.current.destroy()
         rendererRef.current = null
       }
+      if (ptyIdRef.current) {
+        window.dzz.pty.destroy(ptyIdRef.current).catch(() => {})
+      }
       ptyIdRef.current = null
     }
     } catch (e) {
       initializedRef.current = false
     }
-  }, [paneId, terminalId, onTerminalReady, onExit, onCwdChange, onProfileChange, workspaceCwd, applyProfile])
+  }, [paneId, terminalId, onTerminalReady, onExit, onCwdChange, onProfileChange, workspaceCwd, applyProfile, initCommand])
 
   useImperativeHandle(ref, () => ({
     write: (data: string) => {
@@ -298,7 +315,9 @@ const TerminalInstance = forwardRef<TerminalHandle, TerminalInstanceProps>(({
           fitAddon.fit()
           const dims = fitAddon.proposeDimensions()
           if (dims && dims.cols > 0 && dims.rows > 0) {
-            window.dzz.pty.resize(ptyIdRef.current!, dims.cols, dims.rows)
+            if (!exitedRef.current && ptyIdRef.current) {
+              window.dzz.pty.resize(ptyIdRef.current, dims.cols, dims.rows).catch(() => {})
+            }
             term.refresh(0, term.rows - 1)
           }
         } catch {}
