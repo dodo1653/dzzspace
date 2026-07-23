@@ -1,31 +1,24 @@
 import React from 'react'
 
 interface CliToolbarProps {
-  paneId: string
-  onRunCommand: (command: string, paneId: string) => void
+  write: (data: string) => void
 }
 
-const CLIS = [
-  { label: 'claude', cmd: 'claude' },
-  { label: 'opencode', cmd: 'opencode' },
-  { label: 'kilo', cmd: 'kilo' },
-  { label: 'codex', cmd: 'codex' },
-  { label: 'gemini', cmd: 'gemini' },
-]
+const CLIS = ['claude', 'opencode', 'kilo', 'codex', 'gemini']
 
-const CliToolbar: React.FC<CliToolbarProps> = ({ paneId, onRunCommand }) => {
+const CliToolbar: React.FC<CliToolbarProps> = ({ write }) => {
   return (
     <div className="cli-toolbar">
       {CLIS.map((cli) => (
         <button
-          key={cli.label}
+          key={cli}
           className="cli-btn"
           onClick={(e) => {
             e.stopPropagation()
-            onRunCommand(cli.cmd, paneId)
+            write(cli + '\n')
           }}
         >
-          {cli.label}
+          {cli}
         </button>
       ))}
     </div>

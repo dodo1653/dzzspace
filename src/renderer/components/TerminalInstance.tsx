@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useCallback } from 'react'
+import React, { useRef, useEffect, useCallback, forwardRef, useImperativeHandle } from 'react'
 import { Terminal } from 'xterm'
 import { FitAddon } from 'xterm-addon-fit'
 import { WebLinksAddon } from 'xterm-addon-web-links'
@@ -17,9 +17,13 @@ interface TerminalInstanceProps {
   onProfileChange?: (profile: string) => void
 }
 
+export interface TerminalHandle {
+  write: (data: string) => void
+}
+
 const FONT_FAMILY = "'Iosevka Term Medium', 'JetBrains Mono', Consolas, 'Courier New', monospace"
 
-const TerminalInstance: React.FC<TerminalInstanceProps> = ({
+const TerminalInstance = forwardRef<TerminalHandle, TerminalInstanceProps>(({
   paneId,
   terminalId,
   workspaceCwd,
@@ -28,7 +32,7 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
   onExit,
   onCwdChange,
   onProfileChange
-}) => {
+}, ref) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const termRef = useRef<Terminal | null>(null)
   const fitAddonRef = useRef<FitAddon | null>(null)
@@ -244,11 +248,20 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
     }
   }, [paneId, terminalId, onTerminalReady, onExit, onCwdChange, onProfileChange, workspaceCwd, applyProfile])
 
+  useImperativeHandle(ref, () => ({
+    write: (data: string) => {
+      const id = ptyIdRef.current
+      if (id) {
+        window.dzz.pty.write(id, data).catch((err: Error) => {
+          console.error('Terminal write failed:', err)
+        })
+      }
+    }
+  }), [])
+
   useEffect(() => {
     mountedRef.current = true
-    if (!initializedRef.current) {
-      initializeTerminal()
-    }
+    initializeTerminal()
 
     return () => {
       mountedRef.current = false
@@ -258,7 +271,7 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
       termRef.current = null
       initializedRef.current = false
     }
-  }, [initializeTerminal])
+  }, [])
 
   const wsSwitchCount = useWorkspaceStore((s) => s.workspaceSwitchCount)
 
@@ -314,6 +327,6 @@ const TerminalInstance: React.FC<TerminalInstanceProps> = ({
       }}
     />
   )
-}
+})
 
 export default TerminalInstance
