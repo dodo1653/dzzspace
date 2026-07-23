@@ -1,57 +1,9 @@
-[7764:0723/213226.773:ERROR:cache_util_win.cc(20)] Unable to move the cache: Access is denied. (0x5)
-[7764:0723/213226.775:ERROR:cache_util_win.cc(20)] Unable to move the cache: Access is denied. (0x5)
-[7764:0723/213226.775:ERROR:cache_util_win.cc(20)] Unable to move the cache: Access is denied. (0x5)
-[7764:0723/213226.787:ERROR:disk_cache.cc(208)] Unable to create cache
-[7764:0723/213226.787:ERROR:gpu_disk_cache.cc(711)] Gpu Cache Creation failed: -2
-[7764:0723/213226.788:ERROR:disk_cache.cc(208)] Unable to create cache
-[7764:0723/213226.788:ERROR:gpu_disk_cache.cc(711)] Gpu Cache Creation failed: -2
-[7764:0723/213226.788:ERROR:disk_cache.cc(208)] Unable to create cache
-[7764:0723/213226.788:ERROR:gpu_disk_cache.cc(711)] Gpu Cache Creation failed: -2
-[2m9:54:39 PM[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 1 error:
-C:/Users/dodsa/dzzspace/src/renderer/components/TerminalInstance.tsx:323:0: ERROR: Expected ")" but found "export"
-[2m9:54:39 PM[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
-C:/Users/dodsa/dzzspace/src/renderer/components/TerminalInstance.tsx:323:0: ERROR: Expected ")" but found "export"[39m
-  Plugin: [35mvite:esbuild[39m
-  File: [36mC:/Users/dodsa/dzzspace/src/renderer/components/TerminalInstance.tsx[39m:323:0
-[33m  
-  [33mExpected ")" but found "export"[33m
-  321|  }
-  322|  
-  323|  export default TerminalInstance
-     |  ^
-  324|  
-  [39m
-      at failureErrorWithLog (C:\Users\dodsa\dzzspace\node_modules\esbuild\lib\main.js:1472:15)
-      at C:\Users\dodsa\dzzspace\node_modules\esbuild\lib\main.js:755:50
-      at responseCallbacks.<computed> (C:\Users\dodsa\dzzspace\node_modules\esbuild\lib\main.js:622:9)
-      at handleIncomingPacket (C:\Users\dodsa\dzzspace\node_modules\esbuild\lib\main.js:677:12)
-      at Socket.readFromStdout (C:\Users\dodsa\dzzspace\node_modules\esbuild\lib\main.js:600:7)
-      at Socket.emit (node:events:509:28)
-      at addChunk (node:internal/streams/readable:563:12)
-      at readableAddChunkPushByteMode (node:internal/streams/readable:514:3)
-      at Readable.push (node:internal/streams/readable:394:5)
-      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
-[2m9:54:45 PM[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 1 error:
-C:/Users/dodsa/dzzspace/src/renderer/components/TerminalInstance.tsx:332:0: ERROR: Expected ")" but found "export"
-[2m9:54:45 PM[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
-C:/Users/dodsa/dzzspace/src/renderer/components/TerminalInstance.tsx:332:0: ERROR: Expected ")" but found "export"[39m
-  Plugin: [35mvite:esbuild[39m
-  File: [36mC:/Users/dodsa/dzzspace/src/renderer/components/TerminalInstance.tsx[39m:332:0
-[33m  
-  [33mExpected ")" but found "export"[33m
-  330|  }
-  331|  
-  332|  export default TerminalInstance
-     |  ^
-  333|  
-  [39m
-      at failureErrorWithLog (C:\Users\dodsa\dzzspace\node_modules\esbuild\lib\main.js:1472:15)
-      at C:\Users\dodsa\dzzspace\node_modules\esbuild\lib\main.js:755:50
-      at responseCallbacks.<computed> (C:\Users\dodsa\dzzspace\node_modules\esbuild\lib\main.js:622:9)
-      at handleIncomingPacket (C:\Users\dodsa\dzzspace\node_modules\esbuild\lib\main.js:677:12)
-      at Socket.readFromStdout (C:\Users\dodsa\dzzspace\node_modules\esbuild\lib\main.js:600:7)
-      at Socket.emit (node:events:509:28)
-      at addChunk (node:internal/streams/readable:563:12)
-      at readableAddChunkPushByteMode (node:internal/streams/readable:514:3)
-      at Readable.push (node:internal/streams/readable:394:5)
-      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[3552:0723/215732.836:ERROR:cache_util_win.cc(20)] Unable to move the cache: Access is denied. (0x5)
+[3552:0723/215732.836:ERROR:cache_util_win.cc(20)] Unable to move the cache: Access is denied. (0x5)
+[3552:0723/215732.836:ERROR:cache_util_win.cc(20)] Unable to move the cache: Access is denied. (0x5)
+[3552:0723/215732.838:ERROR:disk_cache.cc(208)] Unable to create cache
+[3552:0723/215732.838:ERROR:gpu_disk_cache.cc(711)] Gpu Cache Creation failed: -2
+[3552:0723/215732.838:ERROR:disk_cache.cc(208)] Unable to create cache
+[3552:0723/215732.838:ERROR:gpu_disk_cache.cc(711)] Gpu Cache Creation failed: -2
+[3552:0723/215732.838:ERROR:disk_cache.cc(208)] Unable to create cache
+[3552:0723/215732.838:ERROR:gpu_disk_cache.cc(711)] Gpu Cache Creation failed: -2

@@ -41,6 +41,7 @@ const TerminalInstance = forwardRef<TerminalHandle, TerminalInstanceProps>(({
   const rendererRef = useRef<PremiumRenderer | null>(null)
   const profileRef = useRef<string>('default')
   const ptyIdRef = useRef<string | null>(null)
+  const pendingRef = useRef<string[]>([])
 
   const applyProfile = useCallback((name: string, _renderer: PremiumRenderer, term: Terminal) => {
     const p = PROFILES[name] || PROFILES.default
@@ -141,6 +142,14 @@ const TerminalInstance = forwardRef<TerminalHandle, TerminalInstanceProps>(({
     }
 
     ptyIdRef.current = id
+
+    const queued = pendingRef.current
+    pendingRef.current = []
+    queued.forEach((q) => {
+      window.dzz.pty.write(id, q).catch((err: Error) => {
+        console.error('Flush write failed:', err)
+      })
+    })
 
     let cwd = ''
     if (id) {
@@ -255,6 +264,8 @@ const TerminalInstance = forwardRef<TerminalHandle, TerminalInstanceProps>(({
         window.dzz.pty.write(id, data).catch((err: Error) => {
           console.error('Terminal write failed:', err)
         })
+      } else {
+        pendingRef.current.push(data)
       }
     }
   }), [])
