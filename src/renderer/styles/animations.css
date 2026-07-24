@@ -157,8 +157,23 @@
   animation: terminal-mount 400ms ease-out;
 }
 
+@keyframes landing-fade-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
 .landing-fade-in {
   animation: landing-fade-in 400ms ease-out;
+}
+
+.landing-fade-out {
+  animation: landing-fade-out 180ms ease-in both;
 }
 
 .hero-title {

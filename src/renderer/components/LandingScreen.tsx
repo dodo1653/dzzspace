@@ -1,10 +1,9 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import logoImage from '../assets/logo.png'
 import { useWorkspaceStore } from '../store/workspaceStore'
 import { IconTrash } from './icons'
 import { playLandingClick, playLandingCreate, playLandingSwitch, playLandingDelete, playLandingHover } from '../utils/sound'
 import AgentConfigurator from './AgentConfigurator'
-import { AgentConfig } from '../types'
 
 function truncatePath(path: string, maxLen = 40): string {
   if (path.length <= maxLen) return path
@@ -30,17 +29,35 @@ const LandingScreen: React.FC = () => {
   const [dir, setDir] = useState('')
   const [showCreate, setShowCreate] = useState(false)
   const [hovered, setHovered] = useState<string | null>(null)
-  const [agentConfig, setAgentConfig] = useState<AgentConfig>({ agents: [], count: 4 })
+  const [agentConfig, setAgentConfig] = useState({ agents: [] as string[], count: 4 })
+  const [step, setStep] = useState<'setup' | 'agents'>('setup')
+  const [fadeDir, setFadeDir] = useState<'in' | 'out'>('in')
+
+  useEffect(() => {
+    if (showCreate) {
+      setStep('setup')
+      setFadeDir('in')
+    }
+  }, [showCreate])
 
   const handleBrowse = async () => {
     const selected = await window.dzz.dialog.selectDirectory()
     if (selected) { setDir(selected); playLandingClick() }
   }
 
-  const handleCreate = () => {
+  const handleNext = () => {
+    setFadeDir('out')
+    setTimeout(() => {
+      setStep('agents')
+      setFadeDir('in')
+    }, 180)
+    playLandingClick()
+  }
+
+  const handleCreate = (config: { agents: string[]; count: number }) => {
     const wsName = name.trim() || `workspace-${workspaces.length + 1}`
-    const hasAgents = agentConfig.agents.length > 0
-    createWorkspace(wsName, dir, hasAgents ? agentConfig : undefined)
+    const hasAgents = config.agents.length > 0
+    createWorkspace(wsName, dir, hasAgents ? config : undefined)
     playLandingCreate()
     setName('')
     setDir('')
@@ -298,13 +315,31 @@ const LandingScreen: React.FC = () => {
                     + New Workspace
                   </button>
                 ) : (
-                  <CreateForm
-                    name={name} onNameChange={setName}
-                    dir={dir} onBrowse={handleBrowse}
-                    onSubmit={handleCreate} onCancel={handleCancel}
-                    canSubmit={!!dir}
-                    agentConfig={agentConfig} onAgentConfigChange={setAgentConfig}
-                  />
+                  <div style={{ position: 'relative' }}>
+                    <div style={{
+                      animation: fadeDir === 'in'
+                        ? 'landing-fade-in 200ms ease-out both'
+                        : 'landing-fade-out 180ms ease-in both',
+                      position: 'relative'
+                    }}>
+                      {step === 'setup' ? (
+                        <SetupStep
+                          name={name} onNameChange={setName}
+                          dir={dir} onBrowse={handleBrowse}
+                          onNext={handleNext}
+                          onCancel={handleCancel}
+                          hasDir={!!dir}
+                        />
+                      ) : (
+                        <AgentStep
+                          agentConfig={agentConfig}
+                          onChange={setAgentConfig}
+                          onCreate={handleCreate}
+                          onCancel={handleCancel}
+                        />
+                      )}
+                    </div>
+                  </div>
                 )}
               </div>
             </>
@@ -332,13 +367,31 @@ const LandingScreen: React.FC = () => {
               }}>
                 No workspaces yet. Create your first one.
               </p>
-              <CreateForm
-                name={name} onNameChange={setName}
-                dir={dir} onBrowse={handleBrowse}
-                onSubmit={handleCreate} onCancel={() => {}}
-                canSubmit={!!dir}
-                agentConfig={agentConfig} onAgentConfigChange={setAgentConfig}
-              />
+              <div style={{ position: 'relative' }}>
+                <div style={{
+                  animation: fadeDir === 'in'
+                    ? 'landing-fade-in 200ms ease-out both'
+                    : 'landing-fade-out 180ms ease-in both',
+                  position: 'relative'
+                }}>
+                  {step === 'setup' ? (
+                    <SetupStep
+                      name={name} onNameChange={setName}
+                      dir={dir} onBrowse={handleBrowse}
+                      onNext={handleNext}
+                      onCancel={() => {}}
+                      hasDir={!!dir}
+                    />
+                  ) : (
+                    <AgentStep
+                      agentConfig={agentConfig}
+                      onChange={setAgentConfig}
+                      onCreate={handleCreate}
+                      onCancel={() => { setName(''); setDir(''); setAgentConfig({ agents: [], count: 4 }); setShowCreate(false) }}
+                    />
+                  )}
+                </div>
+              </div>
             </div>
           )}
         </div>
@@ -347,26 +400,24 @@ const LandingScreen: React.FC = () => {
   )
 }
 
-interface CreateFormProps {
+interface SetupStepProps {
   name: string
   onNameChange: (v: string) => void
   dir: string
   onBrowse: () => void
-  onSubmit: () => void
+  onNext: () => void
   onCancel: () => void
-  canSubmit: boolean
-  agentConfig: AgentConfig
-  onAgentConfigChange: (config: AgentConfig) => void
+  hasDir: boolean
 }
 
-const CreateForm: React.FC<CreateFormProps> = ({ name, onNameChange, dir, onBrowse, onSubmit, onCancel, canSubmit, agentConfig, onAgentConfigChange }) => (
+const SetupStep: React.FC<SetupStepProps> = ({ name, onNameChange, dir, onBrowse, onNext, onCancel, hasDir }) => (
   <div>
     <input
       autoFocus
       value={name}
       onChange={(e) => onNameChange(e.target.value)}
       onKeyDown={(e) => {
-        if (e.key === 'Enter' && canSubmit) onSubmit()
+        if (e.key === 'Enter' && hasDir) onNext()
         if (e.key === 'Escape') onCancel()
       }}
       placeholder="Workspace name"
@@ -472,8 +523,6 @@ const CreateForm: React.FC<CreateFormProps> = ({ name, onNameChange, dir, onBrow
       </span>
     </div>
 
-    <AgentConfigurator value={agentConfig} onChange={onAgentConfigChange} />
-
     <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
       <button
         onClick={() => { onCancel(); playLandingClick() }}
@@ -492,27 +541,68 @@ const CreateForm: React.FC<CreateFormProps> = ({ name, onNameChange, dir, onBrow
         Cancel
       </button>
       <button
-        onClick={() => { if (canSubmit) onSubmit() }}
-        disabled={!canSubmit}
+        onClick={() => { if (hasDir) onNext() }}
+        disabled={!hasDir}
         style={{
           padding: '7px 18px',
           borderRadius: 6,
           fontSize: 11, fontWeight: 500,
           fontFamily: 'var(--font-sans)',
-          color: canSubmit ? '#0a0a0f' : 'var(--dim)',
-          background: canSubmit ? 'var(--accent)' : 'rgba(255,255,255,0.03)',
-          cursor: canSubmit ? 'pointer' : 'default',
+          color: hasDir ? '#0a0a0f' : 'var(--dim)',
+          background: hasDir ? 'var(--accent)' : 'rgba(255,255,255,0.03)',
+          cursor: hasDir ? 'pointer' : 'default',
           transition: 'opacity 0.12s ease',
-          letterSpacing: '0.02em'
+          letterSpacing: '0.02em',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 6
         }}
         onMouseEnter={(e) => {
-          if (canSubmit) e.currentTarget.style.opacity = '0.85'
+          if (hasDir) e.currentTarget.style.opacity = '0.85'
         }}
         onMouseLeave={(e) => {
           e.currentTarget.style.opacity = '1'
         }}
       >
-        Create
+        Next
+        <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M6 3l5 5-5 5" />
+        </svg>
+      </button>
+    </div>
+  </div>
+)
+
+interface AgentStepProps {
+  agentConfig: { agents: string[]; count: number }
+  onChange: (config: { agents: string[]; count: number }) => void
+  onCreate: (config: { agents: string[]; count: number }) => void
+  onCancel: () => void
+}
+
+const AgentStep: React.FC<AgentStepProps> = ({ agentConfig, onChange, onCreate, onCancel }) => (
+  <div>
+    <AgentConfigurator
+      value={agentConfig}
+      onChange={onChange}
+      onLaunch={onCreate}
+    />
+    <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 14 }}>
+      <button
+        onClick={() => { onCancel(); playLandingClick() }}
+        style={{
+          padding: '7px 16px',
+          borderRadius: 6,
+          fontSize: 11, fontWeight: 400,
+          fontFamily: 'var(--font-sans)',
+          color: 'var(--muted)',
+          border: '1.5px solid rgba(255,255,255,0.04)',
+          transition: 'all 0.12s ease'
+        }}
+        onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.03)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)' }}
+        onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.04)' }}
+      >
+        Back
       </button>
     </div>
   </div>

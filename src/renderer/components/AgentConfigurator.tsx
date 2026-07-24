@@ -14,19 +14,22 @@ const LAYOUT_OPTIONS = [1, 2, 4, 6, 9] as const
 
 interface AgentConfiguratorProps {
   value: AgentConfig
+  onChange?: (config: AgentConfig) => void
   onLaunch: (config: AgentConfig) => void
 }
 
-const AgentConfigurator: React.FC<AgentConfiguratorProps> = ({ value, onLaunch }) => {
+const AgentConfigurator: React.FC<AgentConfiguratorProps> = ({ value, onChange, onLaunch }) => {
   const [agents, setAgents] = useState<string[]>(value.agents)
   const [count, setCount] = useState(value.count)
 
   const toggleAgent = (agentId: string) => {
-    setAgents((prev) =>
-      prev.includes(agentId)
+    setAgents((prev) => {
+      const next = prev.includes(agentId)
         ? prev.filter((a) => a !== agentId)
         : [...prev, agentId]
-    )
+      onChange?.({ agents: next, count })
+      return next
+    })
   }
 
   return (
@@ -139,7 +142,7 @@ const AgentConfigurator: React.FC<AgentConfiguratorProps> = ({ value, onLaunch }
           return (
             <button
               key={opt}
-              onClick={() => setCount(opt)}
+              onClick={() => { setCount(opt); onChange?.({ agents, count: opt }) }}
               style={{
                 flex: 1,
                 padding: '10px 0',
