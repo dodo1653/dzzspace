@@ -454,10 +454,8 @@ const Sidebar: React.FC = () => {
                 </div>
                 <AgentConfigurator
                   value={ws.agentConfig || { agents: [], count: ws.panes.length }}
-                  onChange={(config) => {
-                    updateAgentConfig(ws.id, config)
-                    setConfiguringId(null)
-                  }}
+                  onChange={(config) => updateAgentConfig(ws.id, config)}
+                  onLaunch={() => setConfiguringId(null)}
                 />
               </div>
             )}
