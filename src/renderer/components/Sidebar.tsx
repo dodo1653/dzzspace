@@ -378,6 +378,7 @@ const Sidebar: React.FC = () => {
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && editName.trim()) {
                       renameWorkspace(ws.id, editName.trim())
+                      setEditingId(null)
                     }
                     if (e.key === 'Escape') {
                       setEditingId(null)
@@ -388,6 +389,7 @@ const Sidebar: React.FC = () => {
                     if (editName.trim()) {
                       renameWorkspace(ws.id, editName.trim())
                     }
+                    setEditingId(null)
                   }}
                   style={{
                     width: '100%',
@@ -406,7 +408,7 @@ const Sidebar: React.FC = () => {
                 />
                 <AgentConfigurator
                   value={ws.agentConfig || { agents: [], count: ws.panes.length }}
-                  onChange={(config) => updateAgentConfig(ws.id, config)}
+                  onChange={(config) => { updateAgentConfig(ws.id, config); setEditingId(null) }}
                 />
               </div>
             )}
