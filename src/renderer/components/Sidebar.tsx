@@ -408,7 +408,7 @@ const Sidebar: React.FC = () => {
                 />
                 <AgentConfigurator
                   value={ws.agentConfig || { agents: [], count: ws.panes.length }}
-                  onChange={(config) => { updateAgentConfig(ws.id, config); setEditingId(null) }}
+                  onChange={(config) => updateAgentConfig(ws.id, config)}
                 />
               </div>
             )}
