@@ -13,8 +13,12 @@ const NICKNAMES = [
 ]
 
 const COLORS = [
-  '#e8885c', '#5cb89a', '#d4a373', '#7c8cd4', '#c47cb4',
-  '#5cb4c4', '#c47c6a', '#8ac48a', '#c4a4c4'
+  '#e3567c', '#e8885c', '#d4a373', '#eab308', '#8aca4a',
+  '#4cc2a0', '#5cc8c8', '#6d8ae8', '#7c8cd4', '#b483d4',
+  '#c47cb4', '#c47c6a', '#f06a8e', '#e0b080', '#5cd4b0',
+  '#7d9af0', '#c494dc', '#6cc8d4', '#f0a060', '#60c0a0',
+  '#a8b8e0', '#d8a0c0', '#e09878', '#78c8b0', '#b8a8d8',
+  '#d0b888', '#88b8d0', '#c8a8a8', '#a0d0a0', '#d8a8d8'
 ]
 
 function shuffle<T>(arr: T[]): T[] {
@@ -30,13 +34,19 @@ function pickRandom<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)]
 }
 
+function getUniqueColors(exclude: string[], count: number): string[] {
+  const available = COLORS.filter((c) => !exclude.includes(c))
+  const shuffled = shuffle(available)
+  return shuffled.slice(0, count)
+}
+
 function createPanes(count: number, agents?: string[]): PaneConfig[] {
   const shuffledNames = shuffle(NICKNAMES)
-  const shuffledColors = shuffle(COLORS)
+  const colors = getUniqueColors([], count)
   return Array.from({ length: count }, (_, i) => ({
     id: `pane-${Date.now()}-${i}`,
     name: shuffledNames[i % shuffledNames.length],
-    color: shuffledColors[i % shuffledColors.length],
+    color: colors[i],
     terminalId: null,
     status: 'starting' as const,
     exitCode: null,
@@ -197,10 +207,12 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
 
     if (targetCount > currentPanes.length) {
       const addCount = targetCount - currentPanes.length
+      const usedColors = currentPanes.map((p) => p.color)
+      const newColors = getUniqueColors(usedColors, addCount)
       const additional = Array.from({ length: addCount }, (_, i) => ({
         id: `pane-${Date.now()}-${i}`,
         name: pickRandom(NICKNAMES),
-        color: pickRandom(COLORS),
+        color: newColors[i],
         terminalId: null,
         status: 'starting' as const,
         exitCode: null
@@ -288,10 +300,12 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     const ws = get().workspaces.find((w) => w.id === wsId)
     if (!ws || ws.panes.length >= 9) return
 
+    const usedColors = ws.panes.map((p) => p.color)
+    const newColor = getUniqueColors(usedColors, 1)[0]
     const newPane: PaneConfig = {
       id: `pane-${Date.now()}`,
       name: pickRandom(NICKNAMES),
-      color: pickRandom(COLORS),
+      color: newColor,
       terminalId: null,
       status: 'starting',
       exitCode: null
