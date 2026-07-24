@@ -151,17 +151,17 @@ const LandingScreen: React.FC = () => {
         <div className="hero-panel-inner" style={{
           width: '100%',
           background: 'var(--panel)',
-          border: '0.5px solid rgba(255,255,255,0.04)',
+          border: '2px solid rgba(255,255,255,0.05)',
           borderRadius: 12,
           overflow: 'hidden',
-          boxShadow: '0 8px 40px rgba(212, 163, 115, 0.06), 0 2px 12px rgba(0,0,0,0.3)',
+          boxShadow: '0 8px 40px rgba(212, 163, 115, 0.08), 0 4px 20px rgba(0,0,0,0.4), 0 0 0 1px rgba(212,163,115,0.03)',
           transition: 'box-shadow 0.3s ease'
         }}
           onMouseEnter={(e) => {
-            e.currentTarget.style.boxShadow = '0 10px 52px rgba(212, 163, 115, 0.1), 0 2px 16px rgba(0,0,0,0.35), 0 0 0 0.5px rgba(212,163,115,0.06)'
+            e.currentTarget.style.boxShadow = '0 10px 52px rgba(212, 163, 115, 0.14), 0 4px 28px rgba(0,0,0,0.45), 0 0 0 1px rgba(212,163,115,0.08)'
           }}
           onMouseLeave={(e) => {
-            e.currentTarget.style.boxShadow = '0 8px 40px rgba(212, 163, 115, 0.06), 0 2px 12px rgba(0,0,0,0.3)'
+            e.currentTarget.style.boxShadow = '0 8px 40px rgba(212, 163, 115, 0.08), 0 4px 20px rgba(0,0,0,0.4), 0 0 0 1px rgba(212,163,115,0.03)'
           }}
         >
           {sorted.length > 0 && (
@@ -169,7 +169,7 @@ const LandingScreen: React.FC = () => {
               <div style={{
                 padding: '20px 24px 14px',
                 display: 'flex', alignItems: 'baseline', justifyContent: 'space-between',
-                borderBottom: '0.5px solid rgba(255,255,255,0.02)'
+                borderBottom: '1.5px solid rgba(255,255,255,0.03)'
               }}>
                 <span style={{
                   fontFamily: 'var(--font-sans)',
@@ -269,7 +269,7 @@ const LandingScreen: React.FC = () => {
 
               <div style={{
                 padding: '8px 24px 20px',
-                borderTop: '0.5px solid rgba(255,255,255,0.02)'
+                borderTop: '1.5px solid rgba(255,255,255,0.03)'
               }}>
                 {!showCreate ? (
                   <button
@@ -277,7 +277,7 @@ const LandingScreen: React.FC = () => {
                     style={{
                       width: '100%', padding: '10px',
                       borderRadius: 7,
-                      border: '0.5px solid rgba(255,255,255,0.04)',
+                      border: '1.5px solid rgba(255,255,255,0.05)',
                       fontSize: 11, fontWeight: 420,
                       fontFamily: 'var(--font-sans)',
                       color: 'var(--muted)',
@@ -374,7 +374,7 @@ const CreateForm: React.FC<CreateFormProps> = ({ name, onNameChange, dir, onBrow
         width: '100%',
         padding: '10px 14px',
         background: 'rgba(0,0,0,0.25)',
-        border: '0.5px solid rgba(255,255,255,0.04)',
+        border: '1.5px solid rgba(255,255,255,0.05)',
         borderRadius: 7,
         fontFamily: 'var(--font-sans)',
         fontSize: 13,
@@ -388,7 +388,7 @@ const CreateForm: React.FC<CreateFormProps> = ({ name, onNameChange, dir, onBrow
         e.currentTarget.style.background = 'rgba(0,0,0,0.35)'
       }}
       onBlur={(e) => {
-        e.currentTarget.style.borderColor = 'rgba(255,255,255,0.04)'
+        e.currentTarget.style.borderColor = 'rgba(255,255,255,0.05)'
         e.currentTarget.style.background = 'rgba(0,0,0,0.25)'
       }}
     />
@@ -402,8 +402,8 @@ const CreateForm: React.FC<CreateFormProps> = ({ name, onNameChange, dir, onBrow
         padding: '10px 14px',
         background: dir ? 'rgba(0,0,0,0.25)' : 'transparent',
         border: dir
-          ? '0.5px solid rgba(255,255,255,0.04)'
-          : '0.5px dashed rgba(255,255,255,0.04)',
+          ? '1.5px solid rgba(255,255,255,0.05)'
+          : '1.5px dashed rgba(255,255,255,0.05)',
         borderRadius: 7,
         cursor: 'pointer',
         transition: 'all 0.15s ease',
@@ -414,7 +414,7 @@ const CreateForm: React.FC<CreateFormProps> = ({ name, onNameChange, dir, onBrow
         e.currentTarget.style.background = dir ? 'rgba(0,0,0,0.35)' : 'var(--accent-glow)'
       }}
       onMouseLeave={(e) => {
-        e.currentTarget.style.borderColor = dir ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.04)'
+        e.currentTarget.style.borderColor = dir ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.05)'
         e.currentTarget.style.background = dir ? 'rgba(0,0,0,0.25)' : 'transparent'
       }}
     >
@@ -483,10 +483,11 @@ const CreateForm: React.FC<CreateFormProps> = ({ name, onNameChange, dir, onBrow
           fontSize: 11, fontWeight: 400,
           fontFamily: 'var(--font-sans)',
           color: 'var(--muted)',
+          border: '1.5px solid rgba(255,255,255,0.04)',
           transition: 'all 0.12s ease'
         }}
-        onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.03)' }}
-        onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent' }}
+        onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.03)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)' }}
+        onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.04)' }}
       >
         Cancel
       </button>

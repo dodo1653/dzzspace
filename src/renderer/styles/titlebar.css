@@ -8,11 +8,11 @@
   align-items: center;
   justify-content: space-between;
   padding: 0 8px 0 12px;
-  background: rgba(8,8,12,0.7);
-  border-bottom: 1px solid rgba(212, 163, 115, 0.06);
+  background: rgba(8,8,12,0.75);
+  border-bottom: 2px solid rgba(212, 163, 115, 0.1);
   z-index: 100;
   -webkit-app-region: drag;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.02);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3), 0 0 0 0.5px rgba(212, 163, 115, 0.02);
 }
 
 .title-bar::before {
@@ -54,8 +54,9 @@
   gap: 8px;
   padding: 3px 10px 3px 8px;
   border-radius: 0;
-  border: 1px solid rgba(212, 163, 115, 0.1);
-  background: rgba(212, 163, 115, 0.03);
+  border: 2px solid rgba(212, 163, 115, 0.15);
+  background: rgba(212, 163, 115, 0.05);
+  box-shadow: 0 0 12px rgba(212, 163, 115, 0.04);
 }
 
 .title-bar-app-icon {
@@ -154,19 +155,21 @@
   border-radius: 0;
   display: flex;
   color: var(--dim);
-  transition: color 0.12s ease, background 0.12s ease;
+  transition: color 0.12s ease, background 0.12s ease, border-color 0.12s ease;
   -webkit-app-region: no-drag;
-  border: 0.5px solid transparent;
+  border: 1.5px solid transparent;
 }
 
 .title-bar-toggle-btn:hover {
   background: rgba(255, 255, 255, 0.04);
   color: var(--muted);
-  border-color: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.06);
 }
 
 .title-bar-toggle-btn.active {
   color: var(--muted);
+  border-color: rgba(212, 163, 115, 0.15);
+  background: rgba(212, 163, 115, 0.04);
 }
 
 .title-bar-windows-controls {

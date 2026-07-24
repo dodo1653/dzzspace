@@ -52,7 +52,7 @@ const Sidebar: React.FC = () => {
     <div style={{
       width: 280,
       background: 'rgba(8,8,12,0.65)',
-      borderRight: '0.5px solid rgba(255,255,255,0.04)',
+      borderRight: '1.5px solid rgba(255,255,255,0.04)',
       display: 'flex',
       flexDirection: 'column',
       flexShrink: 0,
@@ -61,7 +61,7 @@ const Sidebar: React.FC = () => {
     }}>
       <div style={{
         padding: '20px 20px 16px',
-        borderBottom: '0.5px solid rgba(255,255,255,0.03)',
+        borderBottom: '1.5px solid rgba(255,255,255,0.03)',
         display: 'flex',
         alignItems: 'center',
         gap: 12
@@ -137,9 +137,9 @@ const Sidebar: React.FC = () => {
               style={{
                 width: '100%',
                 padding: '9px 12px',
-                background: 'rgba(0,0,0,0.25)',
-                border: '0.5px solid rgba(255,255,255,0.04)',
-                borderRadius: 6,
+                  background: 'rgba(0,0,0,0.25)',
+                  border: '1.5px solid rgba(255,255,255,0.05)',
+                  borderRadius: 6,
                 fontFamily: 'var(--font-mono)',
                 fontSize: 12,
                 color: 'var(--text)',
@@ -156,10 +156,10 @@ const Sidebar: React.FC = () => {
                 alignItems: 'center',
                 gap: 8,
                 padding: '8px 12px',
-                background: newDir ? 'rgba(0,0,0,0.25)' : 'transparent',
-                border: newDir
-                  ? '0.5px solid rgba(255,255,255,0.04)'
-                  : '0.5px dashed rgba(255,255,255,0.04)',
+                  background: newDir ? 'rgba(0,0,0,0.25)' : 'transparent',
+                  border: newDir
+                    ? '1.5px solid rgba(255,255,255,0.05)'
+                    : '1.5px dashed rgba(255,255,255,0.05)',
                 borderRadius: 6,
                 cursor: 'pointer',
                 transition: 'all 0.12s ease',
@@ -242,8 +242,8 @@ const Sidebar: React.FC = () => {
                 background: isActive
                   ? 'linear-gradient(to right, rgba(212,163,115,0.05), transparent)'
                   : 'transparent',
-                borderLeft: isActive ? '3.5px solid var(--accent)' : '3.5px solid transparent',
-                borderBottom: '0.5px solid rgba(255,255,255,0.02)',
+                borderLeft: isActive ? '4px solid var(--accent)' : '4px solid transparent',
+                borderBottom: '1.5px solid rgba(255,255,255,0.025)',
                 transition: 'all 0.15s ease',
                 position: 'relative'
               }}
@@ -357,8 +357,8 @@ const Sidebar: React.FC = () => {
             {editingId === ws.id && (
               <div style={{
                 padding: '8px 16px 16px',
-                borderBottom: '0.5px solid rgba(255,255,255,0.02)',
-                background: 'rgba(255,255,255,0.008)'
+              borderBottom: '1.5px solid rgba(255,255,255,0.025)',
+              background: 'rgba(255,255,255,0.008)'
               }}>
                 <div style={{
                   fontFamily: 'var(--font-sans)',
@@ -393,7 +393,7 @@ const Sidebar: React.FC = () => {
                     width: '100%',
                     padding: '8px 10px',
                     background: 'rgba(0,0,0,0.25)',
-                    border: '0.5px solid rgba(255,255,255,0.04)',
+                    border: '1.5px solid rgba(255,255,255,0.05)',
                     borderRadius: 6,
                     fontFamily: 'var(--font-mono)',
                     fontSize: 12,

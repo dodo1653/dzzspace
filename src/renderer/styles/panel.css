@@ -8,24 +8,24 @@
   border-radius: 0;
   background: linear-gradient(
     135deg,
-    color-mix(in srgb, var(--pane-color) 6%, transparent 94%) 0%,
-    rgba(14,14,20,0.85) 50%,
-    color-mix(in srgb, var(--pane-color) 3%, transparent 97%) 100%
+    color-mix(in srgb, var(--pane-color) 10%, transparent 90%) 0%,
+    rgba(14,14,20,0.92) 50%,
+    color-mix(in srgb, var(--pane-color) 6%, transparent 94%) 100%
   );
   box-shadow:
-    0 0 0 2px color-mix(in srgb, var(--pane-color) 25%, transparent 75%),
-    inset 0 0 0 1px color-mix(in srgb, var(--pane-color) 10%, transparent 90%),
-    0 0 20px color-mix(in srgb, var(--pane-color) 6%, transparent 94%),
-    0 4px 24px rgba(0,0,0,0.5);
+    0 0 0 3px color-mix(in srgb, var(--pane-color) 30%, transparent 70%),
+    inset 0 0 0 1.5px color-mix(in srgb, var(--pane-color) 12%, transparent 88%),
+    0 0 28px color-mix(in srgb, var(--pane-color) 8%, transparent 92%),
+    0 4px 28px rgba(0,0,0,0.55);
   transition: box-shadow 0.3s ease;
 }
 
 .pane-container.active {
   box-shadow:
-    0 0 0 2px color-mix(in srgb, var(--pane-color) 55%, transparent 45%),
-    inset 0 0 0 1px color-mix(in srgb, var(--pane-color) 15%, transparent 85%),
-    0 0 30px color-mix(in srgb, var(--pane-color) 12%, transparent 88%),
-    0 6px 32px rgba(0,0,0,0.5);
+    0 0 0 3px color-mix(in srgb, var(--pane-color) 65%, transparent 35%),
+    inset 0 0 0 1.5px color-mix(in srgb, var(--pane-color) 20%, transparent 80%),
+    0 0 40px color-mix(in srgb, var(--pane-color) 16%, transparent 84%),
+    0 6px 36px rgba(0,0,0,0.6);
 }
 
 .pane-header {
@@ -36,7 +36,7 @@
   padding: 0 14px;
   flex-shrink: 0;
   gap: 8px;
-  border-bottom: 0.5px solid rgba(255, 255, 255, 0.02);
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.03);
 }
 
 .pane-header-left {
@@ -48,15 +48,15 @@
 }
 
 .pane-avatar {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1.5px solid color-mix(in srgb, var(--pane-color) 50%, transparent 50%);
+  border: 2.5px solid color-mix(in srgb, var(--pane-color) 55%, transparent 45%);
   border-radius: 0;
   flex-shrink: 0;
-  background: color-mix(in srgb, var(--pane-color) 10%, transparent 90%);
+  background: color-mix(in srgb, var(--pane-color) 12%, transparent 88%);
   font-family: 'Press Start 2P', monospace;
   font-size: 10px;
   font-weight: 400;
@@ -83,8 +83,8 @@
 }
 
 .pane-number-bar {
-  width: 14px;
-  height: 2px;
+  width: 16px;
+  height: 3px;
   border-radius: 0;
   flex-shrink: 0;
 }
@@ -234,7 +234,7 @@
   padding: 0 12px;
   background: transparent;
   flex-shrink: 0;
-  border-top: 0.5px solid rgba(255, 255, 255, 0.02);
+  border-top: 1.5px solid rgba(255, 255, 255, 0.03);
 }
 
 .pane-footer-left {
