@@ -159,7 +159,16 @@ function DitheredWaves({
     Math.floor(size.height * gl.getPixelRatio())
   )
 
+  const lastFrameTime = useRef(0)
+
   useFrame(({ clock }) => {
+    const now = performance.now()
+    if (document.hidden) {
+      if (now - lastFrameTime.current < 200) return
+    } else {
+      if (now - lastFrameTime.current < 33) return
+    }
+    lastFrameTime.current = now
     const u = uniformsRef.current
     u.time.value = clock.getElapsedTime() * 0.5
     if (u.waveSpeed.value !== waveSpeed) u.waveSpeed.value = waveSpeed
@@ -224,7 +233,7 @@ export default function Dither({
       className="dither-container"
       camera={{ position: [0, 0, 6] }}
       dpr={1}
-      gl={{ antialias: true, preserveDrawingBuffer: true }}
+      gl={{ antialias: true }}
       style={{ pointerEvents: 'auto' }}
     >
       <DitheredWaves

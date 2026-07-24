@@ -342,8 +342,17 @@ const TerminalInstance = forwardRef<TerminalHandle, TerminalInstanceProps>(({
       }
     }
 
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null
+    const debouncedResize = () => {
+      if (debounceTimer !== null) clearTimeout(debounceTimer)
+      debounceTimer = setTimeout(handleResize, 150)
+    }
+
+    window.addEventListener('resize', debouncedResize)
+    return () => {
+      window.removeEventListener('resize', debouncedResize)
+      if (debounceTimer !== null) clearTimeout(debounceTimer)
+    }
   }, [])
 
   return (

@@ -3,13 +3,6 @@ import { useWorkspaceStore } from '../store/workspaceStore'
 
 export function useKeyboard() {
   const view = useWorkspaceStore((s) => s.view)
-  const workspaces = useWorkspaceStore((s) => s.workspaces)
-  const activeId = useWorkspaceStore((s) => s.activeWorkspaceId)
-  const setLayout = useWorkspaceStore((s) => s.setLayout)
-  const addPane = useWorkspaceStore((s) => s.addPane)
-  const closePane = useWorkspaceStore((s) => s.closePane)
-  const activePaneId = useWorkspaceStore((s) => s.activePaneId)
-  const goBackToLanding = useWorkspaceStore((s) => s.goBackToLanding)
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -17,19 +10,20 @@ export function useKeyboard() {
       const shift = e.shiftKey
       const alt = e.altKey
 
-      if (view === 'workspace') {
+      if (useWorkspaceStore.getState().view === 'workspace') {
         // Ctrl+Shift+N: New pane
         if (ctrl && shift && e.key === 'N') {
           e.preventDefault()
-          addPane()
+          useWorkspaceStore.getState().addPane()
           return
         }
 
         // Ctrl+Shift+W: Close active pane
         if (ctrl && shift && e.key === 'W') {
           e.preventDefault()
+          const activePaneId = useWorkspaceStore.getState().activePaneId
           if (activePaneId) {
-            closePane(activePaneId)
+            useWorkspaceStore.getState().closePane(activePaneId)
           }
           return
         }
@@ -37,7 +31,8 @@ export function useKeyboard() {
         // Alt+1-9: Focus pane
         if (alt && /^[1-9]$/.test(e.key)) {
           e.preventDefault()
-          const ws = workspaces.find((w) => w.id === activeId)
+          const { workspaces, activeWorkspaceId } = useWorkspaceStore.getState()
+          const ws = workspaces.find((w) => w.id === activeWorkspaceId)
           if (ws) {
             const idx = parseInt(e.key) - 1
             if (ws.panes[idx]) {
@@ -50,7 +45,7 @@ export function useKeyboard() {
         // Ctrl+B: Go back to landing
         if (ctrl && e.key === 'b') {
           e.preventDefault()
-          goBackToLanding()
+          useWorkspaceStore.getState().goBackToLanding()
           return
         }
 
@@ -58,11 +53,12 @@ export function useKeyboard() {
         if (ctrl && e.key === 'd') {
           e.preventDefault()
           const layouts = [1, '2v', '2h', 4, 6, 9] as const
-          const ws = workspaces.find((w) => w.id === activeId)
+          const { workspaces, activeWorkspaceId } = useWorkspaceStore.getState()
+          const ws = workspaces.find((w) => w.id === activeWorkspaceId)
           if (ws) {
             const currentIndex = layouts.indexOf(ws.layout as any)
             const nextIndex = (currentIndex + 1) % layouts.length
-            setLayout(layouts[nextIndex] as any)
+            useWorkspaceStore.getState().setLayout(layouts[nextIndex] as any)
           }
           return
         }
@@ -71,5 +67,5 @@ export function useKeyboard() {
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [view, workspaces, activeId, activePaneId, setLayout, addPane, closePane, goBackToLanding])
+  }, [view])
 }

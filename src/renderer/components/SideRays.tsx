@@ -191,6 +191,13 @@ void main() {
 
       const loop = t => {
         if (!rendererRef.current || !uniformsRef.current || !meshRef.current) return;
+        const now = performance.now();
+        if (document.hidden) {
+          if (now - lastFrameTime < 200) { animationIdRef.current = requestAnimationFrame(loop); return; }
+        } else {
+          if (now - lastFrameTime < 33) { animationIdRef.current = requestAnimationFrame(loop); return; }
+        }
+        lastFrameTime = now;
         uniforms.iTime.value = t * 0.001;
         try {
           renderer.render({ scene: mesh });
@@ -199,6 +206,8 @@ void main() {
           return;
         }
       };
+
+      let lastFrameTime = 0;
 
       window.addEventListener('resize', updateSize);
       updateSize();
