@@ -378,18 +378,11 @@ const Sidebar: React.FC = () => {
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && editName.trim()) {
                       renameWorkspace(ws.id, editName.trim())
-                      setEditingId(null)
                     }
                     if (e.key === 'Escape') {
                       setEditingId(null)
                     }
                     e.stopPropagation()
-                  }}
-                  onBlur={() => {
-                    if (editName.trim()) {
-                      renameWorkspace(ws.id, editName.trim())
-                    }
-                    setEditingId(null)
                   }}
                   style={{
                     width: '100%',
