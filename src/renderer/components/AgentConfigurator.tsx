@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { AgentConfig } from '../types'
 
 const AVAILABLE_AGENTS = [
@@ -14,21 +14,19 @@ const LAYOUT_OPTIONS = [1, 2, 4, 6, 9] as const
 
 interface AgentConfiguratorProps {
   value: AgentConfig
-  onChange: (config: AgentConfig) => void
-  onLaunch?: () => void
+  onLaunch: (config: AgentConfig) => void
 }
 
-const AgentConfigurator: React.FC<AgentConfiguratorProps> = ({ value, onChange, onLaunch }) => {
-  const toggleAgent = (agentId: string) => {
-    const current = value.agents
-    const next = current.includes(agentId)
-      ? current.filter((a) => a !== agentId)
-      : [...current, agentId]
-    onChange({ ...value, agents: next })
-  }
+const AgentConfigurator: React.FC<AgentConfiguratorProps> = ({ value, onLaunch }) => {
+  const [agents, setAgents] = useState<string[]>(value.agents)
+  const [count, setCount] = useState(value.count)
 
-  const setCount = (count: number) => {
-    onChange({ ...value, count })
+  const toggleAgent = (agentId: string) => {
+    setAgents((prev) =>
+      prev.includes(agentId)
+        ? prev.filter((a) => a !== agentId)
+        : [...prev, agentId]
+    )
   }
 
   return (
@@ -52,7 +50,7 @@ const AgentConfigurator: React.FC<AgentConfiguratorProps> = ({ value, onChange, 
         marginBottom: 18
       }}>
         {AVAILABLE_AGENTS.map((agent) => {
-          const selected = value.agents.includes(agent.id)
+          const selected = agents.includes(agent.id)
           return (
             <button
               key={agent.id}
@@ -137,7 +135,7 @@ const AgentConfigurator: React.FC<AgentConfiguratorProps> = ({ value, onChange, 
 
       <div style={{ display: 'flex', gap: 6, marginBottom: 18 }}>
         {LAYOUT_OPTIONS.map((opt) => {
-          const selected = value.count === opt
+          const selected = count === opt
           return (
             <button
               key={opt}
@@ -191,23 +189,23 @@ const AgentConfigurator: React.FC<AgentConfiguratorProps> = ({ value, onChange, 
       </div>
 
       <button
-        onClick={onLaunch}
+        onClick={() => onLaunch({ agents, count })}
         style={{
           width: '100%',
           padding: '10px 0',
           borderRadius: 8,
-          background: value.agents.length > 0
+          background: agents.length > 0
             ? 'linear-gradient(135deg, rgba(212,163,115,0.2), rgba(212,163,115,0.08))'
             : 'rgba(255,255,255,0.02)',
-          border: value.agents.length > 0
+          border: agents.length > 0
             ? '0.5px solid rgba(212,163,115,0.3)'
             : '0.5px solid rgba(255,255,255,0.03)',
-          cursor: value.agents.length > 0 ? 'pointer' : 'default',
+          cursor: agents.length > 0 ? 'pointer' : 'default',
           transition: 'all 0.15s ease',
           fontFamily: 'var(--font-mono)',
           fontSize: 12,
           fontWeight: 500,
-          color: value.agents.length > 0 ? 'var(--accent)' : 'var(--dim)',
+          color: agents.length > 0 ? 'var(--accent)' : 'var(--dim)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -215,12 +213,12 @@ const AgentConfigurator: React.FC<AgentConfiguratorProps> = ({ value, onChange, 
           letterSpacing: '0.05em'
         }}
         onMouseEnter={(e) => {
-          if (value.agents.length > 0) {
+          if (agents.length > 0) {
             e.currentTarget.style.background = 'linear-gradient(135deg, rgba(212,163,115,0.25), rgba(212,163,115,0.1))'
           }
         }}
         onMouseLeave={(e) => {
-          e.currentTarget.style.background = value.agents.length > 0
+          e.currentTarget.style.background = agents.length > 0
             ? 'linear-gradient(135deg, rgba(212,163,115,0.2), rgba(212,163,115,0.08))'
             : 'rgba(255,255,255,0.02)'
         }}

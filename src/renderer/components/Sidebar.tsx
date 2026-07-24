@@ -19,6 +19,7 @@ const Sidebar: React.FC = () => {
   const [renamingId, setRenamingId] = useState<string | null>(null)
   const [editName, setEditName] = useState('')
   const [configuringId, setConfiguringId] = useState<string | null>(null)
+  const [exitingId, setExitingId] = useState<string | null>(null)
 
   const handleBrowse = async () => {
     const selected = await window.dzz.dialog.selectDirectory()
@@ -37,6 +38,16 @@ const Sidebar: React.FC = () => {
   const handleSelect = (id: string) => {
     selectWorkspace(id)
     playSwitch()
+  }
+
+  const closeRenameWithAnimation = (id: string) => {
+    setExitingId('rename:' + id)
+    setTimeout(() => { setRenamingId(null); setExitingId(null) }, 150)
+  }
+
+  const closeConfigWithAnimation = (id: string) => {
+    setExitingId('config:' + id)
+    setTimeout(() => { setConfiguringId(null); setExitingId(null) }, 150)
   }
 
   const handleDelete = useCallback((e: React.MouseEvent, wsId: string, panes: { terminalId: string | null }[]) => {
@@ -388,8 +399,8 @@ const Sidebar: React.FC = () => {
                 </button>
               </div>
             </div>
-            {renamingId === ws.id && (
-              <div className="panel-slide-down" style={{
+            {(renamingId === ws.id || exitingId === 'rename:' + ws.id) && (
+              <div className={exitingId === 'rename:' + ws.id ? 'panel-slide-up' : 'panel-slide-down'} style={{
                 padding: '8px 16px 12px',
                 borderBottom: '1.5px solid rgba(255,255,255,0.025)',
                 background: 'rgba(255,255,255,0.008)'
@@ -412,10 +423,10 @@ const Sidebar: React.FC = () => {
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && editName.trim()) {
                       renameWorkspace(ws.id, editName.trim())
-                      setRenamingId(null)
+                      closeRenameWithAnimation(ws.id)
                     }
                     if (e.key === 'Escape') {
-                      setRenamingId(null)
+                      closeRenameWithAnimation(ws.id)
                     }
                     e.stopPropagation()
                   }}
@@ -435,8 +446,8 @@ const Sidebar: React.FC = () => {
                 />
               </div>
             )}
-            {configuringId === ws.id && (
-              <div className="panel-slide-down" style={{
+            {(configuringId === ws.id || exitingId === 'config:' + ws.id) && (
+              <div className={exitingId === 'config:' + ws.id ? 'panel-slide-up' : 'panel-slide-down'} style={{
                 padding: '8px 16px 16px',
                 borderBottom: '1.5px solid rgba(255,255,255,0.025)',
                 background: 'rgba(255,255,255,0.008)'
@@ -454,8 +465,10 @@ const Sidebar: React.FC = () => {
                 </div>
                 <AgentConfigurator
                   value={ws.agentConfig || { agents: [], count: ws.panes.length }}
-                  onChange={(config) => updateAgentConfig(ws.id, config)}
-                  onLaunch={() => setConfiguringId(null)}
+                  onLaunch={(config) => {
+                    updateAgentConfig(ws.id, config)
+                    closeConfigWithAnimation(ws.id)
+                  }}
                 />
               </div>
             )}
