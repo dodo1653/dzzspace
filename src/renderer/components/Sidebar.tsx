@@ -3,7 +3,6 @@ import { useWorkspaceStore } from '../store/workspaceStore'
 import { IconArrowLeft, IconGrid, IconPlus, IconTrash } from './icons'
 import { playClick, playCreate, playSwitch, playLandingClick } from '../utils/sound'
 import AgentConfigurator from './AgentConfigurator'
-import { AgentConfig } from '../types'
 
 const Sidebar: React.FC = () => {
   const workspaces = useWorkspaceStore((s) => s.workspaces)
@@ -17,8 +16,9 @@ const Sidebar: React.FC = () => {
   const [showCreate, setShowCreate] = useState(false)
   const [newName, setNewName] = useState('')
   const [newDir, setNewDir] = useState('')
-  const [editingId, setEditingId] = useState<string | null>(null)
+  const [renamingId, setRenamingId] = useState<string | null>(null)
   const [editName, setEditName] = useState('')
+  const [configuringId, setConfiguringId] = useState<string | null>(null)
 
   const handleBrowse = async () => {
     const selected = await window.dzz.dialog.selectDirectory()
@@ -300,33 +300,68 @@ const Sidebar: React.FC = () => {
                   className="sidebar-edit-btn"
                   onClick={(e) => {
                     e.stopPropagation()
-                    setEditingId(editingId === ws.id ? null : ws.id)
+                    setRenamingId(renamingId === ws.id ? null : ws.id)
                     setEditName(ws.name)
+                    if (configuringId === ws.id) setConfiguringId(null)
                     playClick()
                   }}
                   style={{
                     padding: 4,
                     borderRadius: 4,
-                    color: editingId === ws.id ? '#7c8cd4' : 'var(--dim)',
+                    color: renamingId === ws.id ? '#7c8cd4' : 'var(--dim)',
                     opacity: 0,
                     transition: 'opacity 0.12s ease, color 0.12s ease, background 0.12s ease',
                     display: 'flex',
-                    background: editingId === ws.id ? 'rgba(124,140,212,0.1)' : 'transparent'
+                    background: renamingId === ws.id ? 'rgba(124,140,212,0.1)' : 'transparent'
                   }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.color = '#7c8cd4'
                     e.currentTarget.style.background = 'rgba(124,140,212,0.1)'
                   }}
                   onMouseLeave={(e) => {
-                    if (editingId !== ws.id) {
+                    if (renamingId !== ws.id) {
                       e.currentTarget.style.color = 'var(--dim)'
                       e.currentTarget.style.background = 'transparent'
                     }
                   }}
-                  title="Edit workspace"
+                  title="Rename workspace"
                 >
                   <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M11.5 2.5a1.5 1.5 0 012 2l-9 9L2 14l.5-2.5 9-9z" />
+                  </svg>
+                </button>
+                <button
+                  className="sidebar-edit-btn"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setConfiguringId(configuringId === ws.id ? null : ws.id)
+                    if (renamingId === ws.id) setRenamingId(null)
+                    playClick()
+                  }}
+                  style={{
+                    padding: 4,
+                    borderRadius: 4,
+                    color: configuringId === ws.id ? '#7c8cd4' : 'var(--dim)',
+                    opacity: 0,
+                    transition: 'opacity 0.12s ease, color 0.12s ease, background 0.12s ease',
+                    display: 'flex',
+                    background: configuringId === ws.id ? 'rgba(124,140,212,0.1)' : 'transparent'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.color = '#7c8cd4'
+                    e.currentTarget.style.background = 'rgba(124,140,212,0.1)'
+                  }}
+                  onMouseLeave={(e) => {
+                    if (configuringId !== ws.id) {
+                      e.currentTarget.style.color = 'var(--dim)'
+                      e.currentTarget.style.background = 'transparent'
+                    }
+                  }}
+                  title="Agent setup"
+                >
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
+                    <circle cx="8" cy="8" r="2.5" />
+                    <path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4" />
                   </svg>
                 </button>
                 <button
@@ -354,11 +389,11 @@ const Sidebar: React.FC = () => {
                 </button>
               </div>
             </div>
-            {editingId === ws.id && (
+            {renamingId === ws.id && (
               <div style={{
-                padding: '8px 16px 16px',
-              borderBottom: '1.5px solid rgba(255,255,255,0.025)',
-              background: 'rgba(255,255,255,0.008)'
+                padding: '8px 16px 12px',
+                borderBottom: '1.5px solid rgba(255,255,255,0.025)',
+                background: 'rgba(255,255,255,0.008)'
               }}>
                 <div style={{
                   fontFamily: 'var(--font-sans)',
@@ -369,7 +404,7 @@ const Sidebar: React.FC = () => {
                   color: 'var(--dim)',
                   marginBottom: 8
                 }}>
-                  Name
+                  Rename
                 </div>
                 <input
                   autoFocus
@@ -380,7 +415,7 @@ const Sidebar: React.FC = () => {
                       renameWorkspace(ws.id, editName.trim())
                     }
                     if (e.key === 'Escape') {
-                      setEditingId(null)
+                      setRenamingId(null)
                     }
                     e.stopPropagation()
                   }}
@@ -393,12 +428,30 @@ const Sidebar: React.FC = () => {
                     fontFamily: 'var(--font-mono)',
                     fontSize: 12,
                     color: 'var(--text)',
-                    outline: 'none',
-                    marginBottom: 14
+                    outline: 'none'
                   }}
                   onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--accent-dim)' }}
                   onBlurCapture={(e) => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.04)' }}
                 />
+              </div>
+            )}
+            {configuringId === ws.id && (
+              <div style={{
+                padding: '8px 16px 16px',
+                borderBottom: '1.5px solid rgba(255,255,255,0.025)',
+                background: 'rgba(255,255,255,0.008)'
+              }}>
+                <div style={{
+                  fontFamily: 'var(--font-sans)',
+                  fontSize: 10,
+                  fontWeight: 500,
+                  letterSpacing: '0.08em',
+                  textTransform: 'uppercase',
+                  color: 'var(--dim)',
+                  marginBottom: 8
+                }}>
+                  Agent Setup
+                </div>
                 <AgentConfigurator
                   value={ws.agentConfig || { agents: [], count: ws.panes.length }}
                   onChange={(config) => updateAgentConfig(ws.id, config)}
