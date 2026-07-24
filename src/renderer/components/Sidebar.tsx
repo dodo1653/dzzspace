@@ -359,9 +359,8 @@ const Sidebar: React.FC = () => {
                   }}
                   title="Agent setup"
                 >
-                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="8" cy="8" r="2.5" />
-                    <path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4" />
+                  <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" stroke="none">
+                    <polygon points="4,2 14,8 4,14" />
                   </svg>
                 </button>
                 <button
@@ -390,7 +389,7 @@ const Sidebar: React.FC = () => {
               </div>
             </div>
             {renamingId === ws.id && (
-              <div style={{
+              <div className="panel-slide-down" style={{
                 padding: '8px 16px 12px',
                 borderBottom: '1.5px solid rgba(255,255,255,0.025)',
                 background: 'rgba(255,255,255,0.008)'
@@ -413,6 +412,7 @@ const Sidebar: React.FC = () => {
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && editName.trim()) {
                       renameWorkspace(ws.id, editName.trim())
+                      setRenamingId(null)
                     }
                     if (e.key === 'Escape') {
                       setRenamingId(null)
@@ -436,7 +436,7 @@ const Sidebar: React.FC = () => {
               </div>
             )}
             {configuringId === ws.id && (
-              <div style={{
+              <div className="panel-slide-down" style={{
                 padding: '8px 16px 16px',
                 borderBottom: '1.5px solid rgba(255,255,255,0.025)',
                 background: 'rgba(255,255,255,0.008)'
@@ -454,7 +454,10 @@ const Sidebar: React.FC = () => {
                 </div>
                 <AgentConfigurator
                   value={ws.agentConfig || { agents: [], count: ws.panes.length }}
-                  onChange={(config) => updateAgentConfig(ws.id, config)}
+                  onChange={(config) => {
+                    updateAgentConfig(ws.id, config)
+                    setConfiguringId(null)
+                  }}
                 />
               </div>
             )}

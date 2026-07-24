@@ -109,6 +109,24 @@
   }
 }
 
+@keyframes panel-slide-down {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+    max-height: 0;
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    max-height: 300px;
+  }
+}
+
+.panel-slide-down {
+  animation: panel-slide-down 200ms ease-out both;
+  overflow: hidden;
+}
+
 .pane-entrance {
   animation: pane-entrance 200ms ease-out;
 }
