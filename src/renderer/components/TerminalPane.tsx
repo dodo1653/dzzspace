@@ -27,6 +27,7 @@ const TerminalPane: React.FC<TerminalPaneProps> = ({ pane, paneIndex, isActive, 
   const addPane = useWorkspaceStore((s) => s.addPane)
   const registerTerminal = useTerminalStore((s) => s.registerTerminal)
   const [cwd, setCwd] = useState('~')
+  const [resetKey, setResetKey] = useState(0)
 
   const maxPanes = layout ? (LAYOUT_MAX[String(layout)] ?? 9) : 9
   const hideAddButton = paneCount >= maxPanes
@@ -73,9 +74,13 @@ const TerminalPane: React.FC<TerminalPaneProps> = ({ pane, paneIndex, isActive, 
 
   const handleReset = useCallback(() => {
     if (pane.terminalId) {
-      window.dzz.pty.write(pane.terminalId, '\x1bc').catch(() => {})
+      window.dzz.pty.destroy(pane.terminalId).catch(() => {})
     }
-  }, [pane.terminalId])
+    setPaneStatus(pane.id, 'starting')
+    setTerminalId(pane.id, '')
+    setCwd('~')
+    setResetKey((k) => k + 1)
+  }, [pane.terminalId, pane.id, setPaneStatus, setTerminalId])
 
   return (
     <div
@@ -95,6 +100,7 @@ const TerminalPane: React.FC<TerminalPaneProps> = ({ pane, paneIndex, isActive, 
       />
       <div className="pane-body">
         <TerminalInstance
+          key={resetKey}
           paneId={pane.id}
           terminalId={null}
           workspaceCwd={workspaceCwd}
