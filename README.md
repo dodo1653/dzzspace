@@ -23,7 +23,7 @@ A premium multi-terminal desktop workspace for developers who live in the termin
 **Windows 10 / 11** — Download the latest installer from the [Releases page](https://github.com/dodo1653/dzzspace/releases).
 
 ```
-dzzspace.Setup.1.1.0.exe  (79 MB)
+dzzspace.Setup.2.0.0.exe  (75 MB)
 ```
 
 macOS and Linux builds coming soon.
@@ -72,7 +72,7 @@ npm run dev
 npm run dist
 ```
 
-Output: `dist_electron/dzzspace Setup 1.1.0.exe`
+Output: `dist_electron/dzzspace Setup 2.0.0.exe`
 
 ## Tech Stack
 

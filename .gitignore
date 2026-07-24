@@ -5,6 +5,7 @@ dist_electron/
 .vite/
 buildResources/icon.png
 *.log
+dev.err
 .DS_Store
 Thumbs.db
 website/downloads/
