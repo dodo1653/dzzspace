@@ -66,6 +66,21 @@
   text-rendering: geometricPrecision;
 }
 
+.pane-avatar-shimmer {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--pane-color) 65%, white 35%) 0%,
+    var(--pane-color) 40%,
+    color-mix(in srgb, var(--pane-color) 75%, white 25%) 60%,
+    color-mix(in srgb, var(--pane-color) 55%, white 45%) 100%
+  );
+  background-size: 200% auto;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shimmer 4s ease-in-out infinite;
+}
+
 .pane-number-wrap {
   display: flex;
   flex-direction: column;
