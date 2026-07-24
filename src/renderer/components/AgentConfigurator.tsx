@@ -41,16 +41,16 @@ const AgentConfigurator: React.FC<AgentConfiguratorProps> = ({ value, onChange, 
         letterSpacing: '0.08em',
         textTransform: 'uppercase',
         color: 'var(--dim)',
-        marginBottom: 10
+        marginBottom: 8
       }}>
         Launch Agents
       </div>
 
       <div style={{
         display: 'grid',
-        gridTemplateColumns: '1fr 1fr',
-        gap: 6,
-        marginBottom: 18
+        gridTemplateColumns: '1fr 1fr 1fr',
+        gap: 5,
+        marginBottom: 14
       }}>
         {AVAILABLE_AGENTS.map((agent) => {
           const selected = agents.includes(agent.id)
@@ -61,8 +61,8 @@ const AgentConfigurator: React.FC<AgentConfiguratorProps> = ({ value, onChange, 
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: 8,
-                padding: '9px 12px',
+                gap: 6,
+                padding: '7px 8px',
                 borderRadius: 8,
                 background: selected
                   ? `linear-gradient(135deg, ${agent.color}15, ${agent.color}08)`
@@ -105,18 +105,18 @@ const AgentConfigurator: React.FC<AgentConfiguratorProps> = ({ value, onChange, 
                 }} />
               )}
               <span style={{
-                width: 22,
-                height: 22,
-                borderRadius: 5,
+                width: 20,
+                height: 20,
+                borderRadius: 4,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 background: selected ? `${agent.color}20` : 'rgba(255,255,255,0.02)',
-                fontSize: 11,
+                fontSize: 10,
                 flexShrink: 0,
                 transition: 'all 0.15s ease'
               }}>
                 {selected ? '✓' : agent.icon}
               </span>
-              <span style={{ flex: 1, textAlign: 'left', fontWeight: selected ? 500 : 400 }}>
+              <span style={{ flex: 1, textAlign: 'left', fontWeight: selected ? 500 : 400, fontSize: 11 }}>
                 {agent.label}
               </span>
             </button>
@@ -131,12 +131,12 @@ const AgentConfigurator: React.FC<AgentConfiguratorProps> = ({ value, onChange, 
         letterSpacing: '0.08em',
         textTransform: 'uppercase',
         color: 'var(--dim)',
-        marginBottom: 10
+        marginBottom: 8
       }}>
         Instance Count
       </div>
 
-      <div style={{ display: 'flex', gap: 6, marginBottom: 18 }}>
+      <div style={{ display: 'flex', gap: 5, marginBottom: 14 }}>
         {LAYOUT_OPTIONS.map((opt) => {
           const selected = count === opt
           return (
@@ -145,8 +145,8 @@ const AgentConfigurator: React.FC<AgentConfiguratorProps> = ({ value, onChange, 
               onClick={() => { setCount(opt); onChange?.({ agents, count: opt }) }}
               style={{
                 flex: 1,
-                padding: '10px 0',
-                borderRadius: 8,
+                padding: '8px 0',
+                borderRadius: 7,
                 background: selected
                   ? 'linear-gradient(135deg, rgba(212,163,115,0.15), rgba(212,163,115,0.05))'
                   : 'rgba(255,255,255,0.015)',
@@ -195,7 +195,7 @@ const AgentConfigurator: React.FC<AgentConfiguratorProps> = ({ value, onChange, 
         onClick={() => onLaunch({ agents, count })}
         style={{
           width: '100%',
-          padding: '10px 0',
+          padding: '8px 0',
           borderRadius: 8,
           background: agents.length > 0
             ? 'linear-gradient(135deg, rgba(212,163,115,0.2), rgba(212,163,115,0.08))'

@@ -186,7 +186,8 @@ const LandingScreen: React.FC = () => {
               <div style={{
                 padding: '20px 24px 14px',
                 display: 'flex', alignItems: 'baseline', justifyContent: 'space-between',
-                borderBottom: '1.5px solid rgba(255,255,255,0.03)'
+                borderBottom: '1.5px solid rgba(255,255,255,0.03)',
+                flexShrink: 0
               }}>
                 <span style={{
                   fontFamily: 'var(--font-sans)',
@@ -207,140 +208,142 @@ const LandingScreen: React.FC = () => {
                 </span>
               </div>
 
-              <div style={{ padding: '4px 0 6px' }}>
-                {sorted.map((ws, idx) => {
-                  const isHovered = hovered === ws.id
-                  return (
-                    <div
-                      key={ws.id}
-                      className="workspace-item"
-                      style={{ animationDelay: `${600 + idx * 60}ms` }}
-                      onClick={() => handleSelect(ws.id)}
-                      onMouseEnter={() => { setHovered(ws.id); playLandingHover() }}
-                      onMouseLeave={() => setHovered(null)}
+              <div className="landing-scroll">
+                <div style={{ padding: '4px 0 6px' }}>
+                  {sorted.map((ws, idx) => {
+                    const isHovered = hovered === ws.id
+                    return (
+                      <div
+                        key={ws.id}
+                        className="workspace-item"
+                        style={{ animationDelay: `${600 + idx * 60}ms` }}
+                        onClick={() => handleSelect(ws.id)}
+                        onMouseEnter={() => { setHovered(ws.id); playLandingHover() }}
+                        onMouseLeave={() => setHovered(null)}
+                      >
+                        <div style={{
+                          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                          padding: '13px 24px',
+                          cursor: 'pointer',
+                          borderLeft: isHovered ? '2px solid var(--accent)' : '2px solid transparent',
+                          background: isHovered ? 'rgba(255,255,255,0.018)' : 'transparent',
+                          transition: 'all 0.18s ease',
+                          margin: '1px 0',
+                          borderRadius: 0,
+                          position: 'relative'
+                        }}>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{
+                              fontFamily: 'var(--font-sans)',
+                              fontSize: 14, fontWeight: 420,
+                              color: isHovered ? '#f0f0f5' : 'var(--text)',
+                              letterSpacing: '-0.01em',
+                              marginBottom: 3,
+                              transition: 'color 0.18s ease'
+                            }}>
+                              {ws.name}
+                            </div>
+                            <div style={{
+                              display: 'flex', alignItems: 'center', gap: 8,
+                              fontSize: 10, color: 'var(--dim)',
+                              fontFamily: 'var(--font-mono)'
+                            }}>
+                              <span>{ws.panes.length} pane{ws.panes.length !== 1 ? 's' : ''}</span>
+                              {ws.cwd && (
+                                <>
+                                  <span style={{ opacity: 0.3 }}>/</span>
+                                  <span style={{ opacity: 0.5 }}>{shortDir(ws.cwd)}</span>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                          <button
+                            onClick={(e) => { e.stopPropagation(); handleDelete(ws.id) }}
+                            style={{
+                              padding: 5, borderRadius: 4,
+                              color: 'var(--dim)',
+                              transition: 'all 0.15s ease',
+                              display: 'flex', flexShrink: 0,
+                              opacity: isHovered ? 0.6 : 0,
+                              marginLeft: 10
+                            }}
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.color = 'var(--error)'
+                              e.currentTarget.style.background = 'rgba(227,86,124,0.08)'
+                              e.currentTarget.style.opacity = '1'
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.color = 'var(--dim)'
+                              e.currentTarget.style.background = 'transparent'
+                              e.currentTarget.style.opacity = '0.6'
+                            }}
+                          >
+                            <IconTrash size={12} />
+                          </button>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+
+                <div style={{
+                  padding: '8px 24px 20px',
+                  borderTop: '1.5px solid rgba(255,255,255,0.03)'
+                }}>
+                  {!showCreate ? (
+                    <button
+                      onClick={() => { setShowCreate(true); playLandingClick() }}
+                      style={{
+                        width: '100%', padding: '10px',
+                        borderRadius: 7,
+                        border: '1.5px solid rgba(255,255,255,0.05)',
+                        fontSize: 11, fontWeight: 420,
+                        fontFamily: 'var(--font-sans)',
+                        color: 'var(--muted)',
+                        letterSpacing: '0.04em',
+                        transition: 'all 0.18s ease'
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.borderColor = 'var(--accent-dim)'
+                        e.currentTarget.style.color = 'var(--accent)'
+                        e.currentTarget.style.background = 'var(--accent-glow)'
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.borderColor = 'rgba(255,255,255,0.04)'
+                        e.currentTarget.style.color = 'var(--muted)'
+                        e.currentTarget.style.background = 'transparent'
+                      }}
                     >
+                      + New Workspace
+                    </button>
+                  ) : (
+                    <div style={{ position: 'relative' }}>
                       <div style={{
-                        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                        padding: '13px 24px',
-                        cursor: 'pointer',
-                        borderLeft: isHovered ? '2px solid var(--accent)' : '2px solid transparent',
-                        background: isHovered ? 'rgba(255,255,255,0.018)' : 'transparent',
-                        transition: 'all 0.18s ease',
-                        margin: '1px 0',
-                        borderRadius: 0,
+                        animation: fadeDir === 'in'
+                          ? 'landing-fade-in 200ms ease-out both'
+                          : 'landing-fade-out 180ms ease-in both',
                         position: 'relative'
                       }}>
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{
-                            fontFamily: 'var(--font-sans)',
-                            fontSize: 14, fontWeight: 420,
-                            color: isHovered ? '#f0f0f5' : 'var(--text)',
-                            letterSpacing: '-0.01em',
-                            marginBottom: 3,
-                            transition: 'color 0.18s ease'
-                          }}>
-                            {ws.name}
-                          </div>
-                          <div style={{
-                            display: 'flex', alignItems: 'center', gap: 8,
-                            fontSize: 10, color: 'var(--dim)',
-                            fontFamily: 'var(--font-mono)'
-                          }}>
-                            <span>{ws.panes.length} pane{ws.panes.length !== 1 ? 's' : ''}</span>
-                            {ws.cwd && (
-                              <>
-                                <span style={{ opacity: 0.3 }}>/</span>
-                                <span style={{ opacity: 0.5 }}>{shortDir(ws.cwd)}</span>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                        <button
-                          onClick={(e) => { e.stopPropagation(); handleDelete(ws.id) }}
-                          style={{
-                            padding: 5, borderRadius: 4,
-                            color: 'var(--dim)',
-                            transition: 'all 0.15s ease',
-                            display: 'flex', flexShrink: 0,
-                            opacity: isHovered ? 0.6 : 0,
-                            marginLeft: 10
-                          }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.color = 'var(--error)'
-                            e.currentTarget.style.background = 'rgba(227,86,124,0.08)'
-                            e.currentTarget.style.opacity = '1'
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.color = 'var(--dim)'
-                            e.currentTarget.style.background = 'transparent'
-                            e.currentTarget.style.opacity = '0.6'
-                          }}
-                        >
-                          <IconTrash size={12} />
-                        </button>
+                        {step === 'setup' ? (
+                          <SetupStep
+                            name={name} onNameChange={setName}
+                            dir={dir} onBrowse={handleBrowse}
+                            onNext={handleNext}
+                            onCancel={handleCancel}
+                            hasDir={!!dir}
+                          />
+                        ) : (
+                          <AgentStep
+                            agentConfig={agentConfig}
+                            onChange={setAgentConfig}
+                            onCreate={handleCreate}
+                            onCancel={handleCancel}
+                          />
+                        )}
                       </div>
                     </div>
-                  )
-                })}
-              </div>
-
-              <div style={{
-                padding: '8px 24px 20px',
-                borderTop: '1.5px solid rgba(255,255,255,0.03)'
-              }}>
-                {!showCreate ? (
-                  <button
-                    onClick={() => { setShowCreate(true); playLandingClick() }}
-                    style={{
-                      width: '100%', padding: '10px',
-                      borderRadius: 7,
-                      border: '1.5px solid rgba(255,255,255,0.05)',
-                      fontSize: 11, fontWeight: 420,
-                      fontFamily: 'var(--font-sans)',
-                      color: 'var(--muted)',
-                      letterSpacing: '0.04em',
-                      transition: 'all 0.18s ease'
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.borderColor = 'var(--accent-dim)'
-                      e.currentTarget.style.color = 'var(--accent)'
-                      e.currentTarget.style.background = 'var(--accent-glow)'
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.borderColor = 'rgba(255,255,255,0.04)'
-                      e.currentTarget.style.color = 'var(--muted)'
-                      e.currentTarget.style.background = 'transparent'
-                    }}
-                  >
-                    + New Workspace
-                  </button>
-                ) : (
-                  <div style={{ position: 'relative' }}>
-                    <div style={{
-                      animation: fadeDir === 'in'
-                        ? 'landing-fade-in 200ms ease-out both'
-                        : 'landing-fade-out 180ms ease-in both',
-                      position: 'relative'
-                    }}>
-                      {step === 'setup' ? (
-                        <SetupStep
-                          name={name} onNameChange={setName}
-                          dir={dir} onBrowse={handleBrowse}
-                          onNext={handleNext}
-                          onCancel={handleCancel}
-                          hasDir={!!dir}
-                        />
-                      ) : (
-                        <AgentStep
-                          agentConfig={agentConfig}
-                          onChange={setAgentConfig}
-                          onCreate={handleCreate}
-                          onCancel={handleCancel}
-                        />
-                      )}
-                    </div>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
             </>
           )}

@@ -201,6 +201,30 @@
   animation: item-fade-in 400ms ease-out both;
 }
 
+.landing-scroll {
+  max-height: 380px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.06) transparent;
+}
+
+.landing-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.landing-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.landing-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.06);
+  border-radius: 4px;
+}
+
+.landing-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255,255,255,0.1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
