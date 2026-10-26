@@ -1,59 +1,63 @@
 import React, { useState, useRef, useEffect } from 'react'
+import { useUiStore } from '../store/uiStore'
+import { playSound } from '../utils/sound'
 
 interface ShellNameTagProps {
+  paneId: string
   name: string
   onRename: (name: string) => void
+  /** where this tag lives — header and sidebar can each host the editor */
+  where?: 'header' | 'sidebar'
+  className?: string
 }
 
-const ShellNameTag: React.FC<ShellNameTagProps> = ({ name, onRename }) => {
-  const [editing, setEditing] = useState(false)
+/** A pane's name; editable via double-click, its pencil button, or F2. */
+const ShellNameTag: React.FC<ShellNameTagProps> = ({ paneId, name, onRename, where = 'header', className = 'pane-name' }) => {
+  const editing = useUiStore((s) => s.renaming?.paneId === paneId && s.renaming.where === where)
+  const setRenaming = useUiStore((s) => s.setRenaming)
   const [value, setValue] = useState(name)
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    if (editing && inputRef.current) {
-      inputRef.current.focus()
-      inputRef.current.select()
+    if (editing) {
+      setValue(name)
+      requestAnimationFrame(() => { inputRef.current?.focus(); inputRef.current?.select() })
     }
   }, [editing])
 
-  useEffect(() => {
-    setValue(name)
-  }, [name])
-
-  const handleSubmit = () => {
+  const close = () => setRenaming(null)
+  const commit = () => {
     const trimmed = value.trim()
-    if (trimmed && trimmed !== name) {
-      onRename(trimmed)
-    } else {
-      setValue(name)
-    }
-    setEditing(false)
+    if (trimmed && trimmed !== name) { onRename(trimmed); playSound('place') }
+    close()
   }
 
   if (editing) {
     return (
-      <input
-        ref={inputRef}
-        className="shell-name-input"
-        value={value}
-        onChange={(e) => setValue(e.target.value.slice(0, 24))}
-        onBlur={handleSubmit}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') handleSubmit()
-          if (e.key === 'Escape') { setValue(name); setEditing(false) }
-        }}
-        maxLength={24}
-        spellCheck={false}
-      />
+      <span className="px pane-name-edit" onMouseDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
+        <input
+          ref={inputRef}
+          value={value}
+          onChange={(e) => setValue(e.target.value.slice(0, 24))}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            e.stopPropagation()
+            if (e.key === 'Enter') commit()
+            if (e.key === 'Escape') close()
+          }}
+          maxLength={24}
+          spellCheck={false}
+          size={Math.max(4, value.length + 1)}
+        />
+      </span>
     )
   }
 
   return (
     <span
-      className="shell-name-display"
-      onDoubleClick={() => setEditing(true)}
-      title="Double-click to rename"
+      className={className}
+      onDoubleClick={(e) => { e.stopPropagation(); setRenaming({ paneId, where }) }}
+      title="Double-click or F2 to rename"
     >
       {name}
     </span>

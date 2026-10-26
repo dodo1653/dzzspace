@@ -34,6 +34,11 @@ function pickRandom<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)]
 }
 
+function freshNames(used: string[], count: number): string[] {
+  const pool = shuffle(NICKNAMES.filter((n) => !used.includes(n)))
+  return Array.from({ length: count }, (_, i) => pool[i] ?? pickRandom(NICKNAMES))
+}
+
 function getUniqueColors(exclude: string[], count: number): string[] {
   const available = COLORS.filter((c) => !exclude.includes(c))
   const shuffled = shuffle(available)
@@ -70,11 +75,15 @@ interface WorkspaceState {
   updateWorkspaceAgentConfig: (wsId: string, config: AgentConfig) => void
   setLayout: (layout: LayoutPreset) => void
   renameWorkspace: (id: string, name: string) => void
+  setWorkspaceLook: (id: string, look: { icon?: string; hue?: number }) => void
   renamePane: (paneId: string, name: string) => void
   setActivePane: (paneId: string) => void
   setPaneStatus: (paneId: string, status: PaneConfig['status'], exitCode?: number | null) => void
   setTerminalId: (paneId: string, terminalId: string) => void
   setPaneColor: (paneId: string, color: string) => void
+  setPaneLiveAgent: (paneId: string, command: string | null) => void
+  cycleLayout: (dir?: 1 | -1) => void
+  focusPaneByOffset: (offset: number) => void
   closePane: (paneId: string) => void
   addPane: () => void
   goBackToLanding: () => void
@@ -98,7 +107,8 @@ function sanitizeForSave(state: WorkspaceState): PersistedState {
         ...p,
         terminalId: null,
         status: 'starting' as const,
-        exitCode: null
+        exitCode: null,
+        liveAgent: null
       }))
     }))
   }
@@ -209,9 +219,10 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       const addCount = targetCount - currentPanes.length
       const usedColors = currentPanes.map((p) => p.color)
       const newColors = getUniqueColors(usedColors, addCount)
+      const names = freshNames(currentPanes.map((p) => p.name), addCount)
       const additional = Array.from({ length: addCount }, (_, i) => ({
         id: `pane-${Date.now()}-${i}`,
-        name: pickRandom(NICKNAMES),
+        name: names[i],
         color: newColors[i],
         terminalId: null,
         status: 'starting' as const,
@@ -235,6 +246,12 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
       workspaces: s.workspaces.map((w) =>
         w.id === id ? { ...w, name } : w
       )
+    }))
+  },
+
+  setWorkspaceLook: (id, look) => {
+    set((s) => ({
+      workspaces: s.workspaces.map((w) => (w.id === id ? { ...w, ...look } : w))
     }))
   },
 
@@ -282,16 +299,50 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     }))
   },
 
-  closePane: (paneId) => {
-    const wsId = get().activeWorkspaceId
-    if (!wsId) return
+  setPaneLiveAgent: (paneId, command) => {
     set((s) => ({
       workspaces: s.workspaces.map((w) =>
-        w.id === wsId
-          ? { ...w, panes: w.panes.filter((p) => p.id !== paneId) }
+        w.panes.some((p) => p.id === paneId)
+          ? { ...w, panes: w.panes.map((p) => (p.id === paneId ? { ...p, liveAgent: command } : p)) }
           : w
       )
     }))
+  },
+
+  cycleLayout: (dir = 1) => {
+    const ws = get().workspaces.find((w) => w.id === get().activeWorkspaceId)
+    if (!ws) return
+    const order: LayoutPreset[] = [1, '2v', 4, 6, 9]
+    const i = order.indexOf(ws.layout)
+    get().setLayout(order[(i + dir + order.length) % order.length])
+  },
+
+  focusPaneByOffset: (offset) => {
+    const { workspaces, activeWorkspaceId, activePaneId } = get()
+    const ws = workspaces.find((w) => w.id === activeWorkspaceId)
+    if (!ws || ws.panes.length === 0) return
+    const i = Math.max(0, ws.panes.findIndex((p) => p.id === activePaneId))
+    const next = ws.panes[(i + offset + ws.panes.length) % ws.panes.length]
+    set({ activePaneId: next.id })
+  },
+
+  closePane: (paneId) => {
+    const wsId = get().activeWorkspaceId
+    if (!wsId) return
+    set((s) => {
+      const ws = s.workspaces.find((w) => w.id === wsId)
+      const remaining = ws ? ws.panes.filter((p) => p.id !== paneId) : []
+      const idx = ws ? ws.panes.findIndex((p) => p.id === paneId) : -1
+      const nextActive = s.activePaneId === paneId
+        ? (remaining[Math.min(idx, remaining.length - 1)]?.id ?? null)
+        : s.activePaneId
+      return {
+        activePaneId: nextActive,
+        workspaces: s.workspaces.map((w) =>
+          w.id === wsId ? { ...w, panes: remaining } : w
+        )
+      }
+    })
   },
 
   addPane: () => {
@@ -304,7 +355,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => ({
     const newColor = getUniqueColors(usedColors, 1)[0]
     const newPane: PaneConfig = {
       id: `pane-${Date.now()}`,
-      name: pickRandom(NICKNAMES),
+      name: freshNames(ws.panes.map((p) => p.name), 1)[0],
       color: newColor,
       terminalId: null,
       status: 'starting',
@@ -340,11 +391,14 @@ async function loadPersistedState() {
 loadPersistedState()
 
 let persistTimer: ReturnType<typeof setTimeout> | null = null
+let lastSaved = ''
 
 useWorkspaceStore.subscribe((state) => {
   if (persistTimer) clearTimeout(persistTimer)
   persistTimer = setTimeout(() => {
-    const sanitized = sanitizeForSave(state)
-    window.dzz.store.set('workspaceState', JSON.stringify(sanitized))
+    const json = JSON.stringify(sanitizeForSave(state))
+    if (json === lastSaved) return
+    lastSaved = json
+    window.dzz.store.set('workspaceState', json)
   }, 300)
 })

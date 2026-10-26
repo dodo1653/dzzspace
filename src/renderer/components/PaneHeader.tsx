@@ -1,59 +1,67 @@
 import React from 'react'
 import ShellNameTag from './ShellNameTag'
-import { IconPlus, IconClose, IconRefresh } from './icons'
+import { Mascot, ActivityBadge, PaneIdentity } from './Mascot'
+import { Icon } from './pixel/Sprite'
 import { PaneConfig } from '../types'
+import { Activity } from '../store/activityStore'
+import { useUiStore } from '../store/uiStore'
 
 interface PaneHeaderProps {
   pane: PaneConfig
+  identity: PaneIdentity
   paneIndex: number
   isActive: boolean
-  hideAddButton?: boolean
+  activity: Activity
+  canAdd: boolean
   onRename: (name: string) => void
   onAddPane: () => void
   onClose: () => void
-  onSelect: () => void
   onRefresh: () => void
 }
 
+const stop = (fn: () => void) => (e: React.MouseEvent) => { e.stopPropagation(); fn() }
+
 const PaneHeader: React.FC<PaneHeaderProps> = ({
-  pane,
-  paneIndex,
-  isActive,
-  hideAddButton,
-  onRename,
-  onAddPane,
-  onClose,
-  onSelect,
-  onRefresh
+  pane, identity, paneIndex, isActive, activity, canAdd, onRename, onAddPane, onClose, onRefresh
 }) => {
+  const { agent } = identity
   return (
-    <div
-      className="pane-header"
-      onClick={onSelect}
-      style={{ cursor: 'pointer' }}
-    >
-      <div className="pane-header-left">
-        <div className="pane-avatar">{pane.name.charAt(0)}</div>
-        <div className="pane-number-wrap">
-          <span className="pane-number" style={{ color: pane.color }}>
-            {paneIndex}
-          </span>
-          <div className="pane-number-bar" style={{ background: pane.color }} />
-        </div>
-        <ShellNameTag name={pane.name} onRename={onRename} />
+    <div className="pane-header">
+      <div className="pane-id">
+        <span className="pane-mascot" title={agent.label}>
+          <Mascot agent={agent} palette={identity.palette} />
+        </span>
+        <ShellNameTag paneId={pane.id} name={pane.name} onRename={onRename} />
+        <button
+          className="pane-rename"
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={(e) => { e.stopPropagation(); useUiStore.getState().setRenaming({ paneId: pane.id, where: 'header' }) }}
+          data-sound="focus"
+          title="Rename (F2)"
+        >
+          <Icon name="pencil" pixel={1} />
+        </button>
+        <span className="pane-agent px-label" title={agent.builtin ? `${agent.label} · ${agent.maker}` : agent.command}>
+          {agent.label}
+        </span>
       </div>
-      <div className="pane-header-right">
-        {!hideAddButton && (
-          <button className="pane-header-btn add-btn" onClick={(e) => { e.stopPropagation(); onAddPane() }} title="Add pane">
-            <IconPlus />
+
+      <div className="pane-tools">
+        {!isActive && <ActivityBadge activity={activity} />}
+        <span className="kbd pane-key" title={`Focus with Alt+${paneIndex}`}>{paneIndex}</span>
+        <span className="pane-actions">
+          <button className="px icon-btn" onMouseDown={(e) => e.stopPropagation()} onClick={stop(onRefresh)} data-sound="toggle" title="Restart terminal">
+            <Icon name="refresh" pixel={1.25} />
           </button>
-        )}
-        <button className="pane-header-btn refresh-btn" onClick={(e) => { e.stopPropagation(); onRefresh() }} title="Reset terminal">
-          <IconRefresh />
-        </button>
-        <button className="pane-header-btn close-btn" onClick={(e) => { e.stopPropagation(); onClose() }} title="Close pane">
-          <IconClose />
-        </button>
+          {canAdd && (
+            <button className="px icon-btn" onMouseDown={(e) => e.stopPropagation()} onClick={stop(onAddPane)} data-sound="place" title="Add pane (Ctrl+Shift+N)">
+              <Icon name="plus" pixel={1.25} />
+            </button>
+          )}
+          <button className="px icon-btn danger" onMouseDown={(e) => e.stopPropagation()} onClick={stop(onClose)} data-sound="remove" title="Close pane (Ctrl+Shift+W)">
+            <Icon name="close" pixel={1.25} />
+          </button>
+        </span>
       </div>
     </div>
   )

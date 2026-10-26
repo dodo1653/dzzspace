@@ -1,236 +1,233 @@
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { AgentConfig } from '../types'
+import { AGENTS, SHELL, AgentDef, resolveAgent } from '../utils/agents'
+import { Mascot } from './Mascot'
+import { Icon, LayoutGlyph } from './pixel/Sprite'
+import { useCliAvailability } from '../hooks/useCliAvailability'
+import { playSound } from '../utils/sound'
 
-const AVAILABLE_AGENTS = [
-  { id: 'claude', label: 'Claude', icon: '◈', color: '#b88a5c' },
-  { id: 'opencode', label: 'OpenCode', icon: '◇', color: '#5cb89a' },
-  { id: 'kilo', label: 'Kilo', icon: '▴', color: '#b483d4' },
-  { id: 'codex', label: 'Codex', icon: '◆', color: '#4cc2a0' },
-  { id: 'gemini', label: 'Gemini', icon: '✦', color: '#6d8ae8' },
-  { id: 'grok', label: 'Grok', icon: '▾', color: '#c47cb4' }
-]
+const COUNTS = [1, 2, 4, 6, 9] as const
+const LAYOUT_OF: Record<number, string> = { 1: '1', 2: '2v', 4: '4', 6: '6', 9: '9' }
 
-const LAYOUT_OPTIONS = [1, 2, 4, 6, 9] as const
+function initialSlots(value: AgentConfig): string[] {
+  const count = COUNTS.includes(value.count as typeof COUNTS[number]) ? value.count : 4
+  if (!value.agents.length) return Array(count).fill('')
+  return Array.from({ length: count }, (_, i) => value.agents[i % value.agents.length] ?? '')
+}
 
 interface AgentConfiguratorProps {
   value: AgentConfig
   onChange?: (config: AgentConfig) => void
   onLaunch: (config: AgentConfig) => void
+  launchLabel?: string
+  launchDisabled?: boolean
+  /** shown above the launch button (e.g. "relaunch restarts terminals") */
+  note?: string
+  /** denser layout for the welcome-screen card */
+  compact?: boolean
+  /** shows a Back button beside Launch */
+  onBack?: () => void
 }
 
-const AgentConfigurator: React.FC<AgentConfiguratorProps> = ({ value, onChange, onLaunch }) => {
-  const [agents, setAgents] = useState<string[]>(value.agents)
-  const [count, setCount] = useState(value.count)
+const AgentConfigurator: React.FC<AgentConfiguratorProps> = ({ value, onChange, onLaunch, launchLabel = 'Launch', launchDisabled, note, compact, onBack }) => {
+  const [slots, setSlots] = useState<string[]>(() => initialSlots(value))
+  const [selected, setSelected] = useState(0)
+  const [customs, setCustoms] = useState<string[]>(() =>
+    [...new Set(value.agents.filter((a) => a && !AGENTS.some((d) => d.id === a)))]
+  )
+  const [draft, setDraft] = useState('')
+  const available = useCliAvailability()
 
-  const toggleAgent = (agentId: string) => {
-    setAgents((prev) => {
-      const next = prev.includes(agentId)
-        ? prev.filter((a) => a !== agentId)
-        : [...prev, agentId]
-      onChange?.({ agents: next, count })
-      return next
-    })
+  const count = slots.length
+  const commit = (next: string[]) => {
+    setSlots(next)
+    onChange?.({ agents: next, count: next.length })
   }
 
+  const setCount = (n: number) => {
+    if (n === count) return
+    const pattern = slots.some(Boolean) ? slots : ['']
+    const next = Array.from({ length: n }, (_, i) => (i < count ? slots[i] : pattern[i % pattern.length]))
+    commit(next)
+    setSelected((s) => Math.min(s, n - 1))
+    playSound('toggle')
+  }
+
+  const place = (id: string, fillAll: boolean) => {
+    if (fillAll) {
+      commit(Array(count).fill(id))
+    } else {
+      const next = [...slots]
+      next[selected] = id
+      commit(next)
+      setSelected((selected + 1) % count)
+    }
+    playSound(fillAll ? 'fill' : 'place')
+  }
+
+  const clearSlot = (i: number) => {
+    const next = [...slots]
+    next[i] = ''
+    commit(next)
+    playSound('remove')
+  }
+
+  const addCustom = () => {
+    const cmd = draft.trim()
+    if (!cmd) return
+    if (!customs.includes(cmd)) setCustoms([...customs, cmd])
+    setDraft('')
+    place(cmd, false)
+  }
+
+  const removeCustom = (cmd: string) => {
+    playSound('remove')
+    setCustoms(customs.filter((c) => c !== cmd))
+    if (slots.includes(cmd)) commit(slots.map((s) => (s === cmd ? '' : s)))
+  }
+
+  const palette: { id: string; def: AgentDef; custom?: boolean }[] = useMemo(() => [
+    { id: '', def: SHELL },
+    ...AGENTS.map((a) => ({ id: a.id, def: a })),
+    ...customs.map((c) => ({ id: c, def: resolveAgent(c), custom: true }))
+  ], [customs])
+
+  const usage = useMemo(() => {
+    const m = new Map<string, number>()
+    slots.forEach((s) => m.set(s, (m.get(s) ?? 0) + 1))
+    return m
+  }, [slots])
+
+  const summary = [...usage.entries()]
+    .map(([id, n]) => `${n}× ${id ? resolveAgent(id).label : 'shell'}`)
+    .join('  ·  ')
+
   return (
-    <div>
-      <div style={{
-        fontFamily: 'var(--font-sans)',
-        fontSize: 10,
-        fontWeight: 500,
-        letterSpacing: '0.08em',
-        textTransform: 'uppercase',
-        color: 'var(--dim)',
-        marginBottom: 8
-      }}>
-        Launch Agents
+    <div
+      className={`loadout${compact ? ' compact' : ''}`}
+      onKeyDown={(e) => {
+        if ((e.target as HTMLElement).tagName === 'INPUT') return
+        const n = Number(e.key)
+        if (n >= 1 && n <= count) { setSelected(n - 1); e.preventDefault() }
+      }}
+    >
+      {/* ---- hotbar ---- */}
+      <div className="loadout-row">
+        <span className="px-label">Hotbar · {count} {count === 1 ? 'pane' : 'panes'}</span>
+        <div className="px seg">
+          {COUNTS.map((n) => (
+            <button
+              key={n}
+              className={`px seg-btn${count === n ? ' on' : ''}`}
+              onClick={() => setCount(n)}
+              title={`${n} ${n === 1 ? 'pane' : 'panes'}`}
+            >
+              <LayoutGlyph layout={LAYOUT_OF[n]} pixel={1} />
+              <span>{n}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: '1fr 1fr 1fr',
-        gap: 5,
-        marginBottom: 14
-      }}>
-        {AVAILABLE_AGENTS.map((agent) => {
-          const selected = agents.includes(agent.id)
+      <div className="hotbar" style={{ gridTemplateColumns: `repeat(${count}, minmax(0, ${compact ? 46 : 54}px))` }}>
+        {slots.map((id, i) => {
+          const def = id ? resolveAgent(id) : SHELL
+          return (
+            <div key={i} className="hotbar-cell">
+              <button
+                className={`px px-slot hotbar-slot${i === selected ? ' sel' : ''}`}
+                style={{ '--slot-accent': def.accent } as React.CSSProperties}
+                onClick={() => { setSelected(i); playSound('focus') }}
+                onContextMenu={(e) => { e.preventDefault(); clearSlot(i) }}
+                title={`Slot ${i + 1}: ${def.builtin ? def.label : def.command}${id ? ' · right-click to clear' : ''}`}
+              >
+                <span className="hotbar-num">{i + 1}</span>
+                <Mascot agent={def} pixel={compact ? 1.25 : 2} />
+              </button>
+              <span className="hotbar-name">{id ? def.short ?? def.label : 'shell'}</span>
+            </div>
+          )
+        })}
+      </div>
+
+      {/* ---- inventory ---- */}
+      <div className="loadout-row">
+        <span className="px-label">Agents</span>
+        <span className="hint">click → slot {selected + 1} · shift-click fills all</span>
+      </div>
+
+      <div className="inventory">
+        {palette.map(({ id, def, custom }) => {
+          const installed = id && !custom ? available[id] : undefined
+          const used = usage.get(id) ?? 0
           return (
             <button
-              key={agent.id}
-              onClick={() => toggleAgent(agent.id)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '7px 8px',
-                borderRadius: 8,
-                background: selected
-                  ? `linear-gradient(135deg, ${agent.color}15, ${agent.color}08)`
-                  : 'rgba(255,255,255,0.015)',
-                border: selected
-                  ? `0.5px solid ${agent.color}40`
-                  : '0.5px solid rgba(255,255,255,0.03)',
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-                fontFamily: 'var(--font-sans)',
-                fontSize: 12,
-                color: selected ? agent.color : 'var(--muted)',
-                position: 'relative',
-                overflow: 'hidden'
-              }}
-              onMouseEnter={(e) => {
-                if (!selected) {
-                  e.currentTarget.style.background = `linear-gradient(135deg, ${agent.color}10, transparent)`
-                  e.currentTarget.style.borderColor = `${agent.color}25`
-                }
-                e.currentTarget.style.transform = 'scale(1.02)'
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = selected
-                  ? `linear-gradient(135deg, ${agent.color}15, ${agent.color}08)`
-                  : 'rgba(255,255,255,0.015)'
-                e.currentTarget.style.borderColor = selected
-                  ? `${agent.color}40`
-                  : 'rgba(255,255,255,0.03)'
-                e.currentTarget.style.transform = 'scale(1)'
-              }}
+              key={id || 'shell'}
+              className={`px agent-card${used ? ' used' : ''}${installed === false ? ' missing' : ''}`}
+              style={{ '--card-accent': def.accent } as React.CSSProperties}
+              onClick={(e) => place(id, e.shiftKey)}
+              title={custom ? def.command : `${def.label}${def.command ? ` — runs \`${def.command}\`` : ' — a plain terminal'}`}
             >
-              {selected && (
-                <span style={{
-                  position: 'absolute',
-                  inset: 0,
-                  background: `linear-gradient(90deg, transparent, ${agent.color}10, transparent)`,
-                  animation: 'shimmer 2s ease-in-out infinite',
-                  pointerEvents: 'none'
-                }} />
+              <Mascot agent={def} />
+              <span className="agent-card-text">
+                <span className="agent-card-name">{compact ? def.short ?? def.label : def.label}</span>
+                <span className="agent-card-meta">
+                  {installed === true && <><span className="dot ok" />ready</>}
+                  {installed === false && 'not found'}
+                  {installed === undefined && (custom ? def.command : def.maker)}
+                </span>
+              </span>
+              {used > 0 && <span className="agent-card-count">×{used}</span>}
+              {custom && (
+                <span
+                  className="agent-card-remove"
+                  role="button"
+                  title="Remove command"
+                  onClick={(e) => { e.stopPropagation(); removeCustom(id) }}
+                >
+                  <Icon name="close" pixel={1} />
+                </span>
               )}
-              <span style={{
-                width: 20,
-                height: 20,
-                borderRadius: 4,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: selected ? `${agent.color}20` : 'rgba(255,255,255,0.02)',
-                fontSize: 10,
-                flexShrink: 0,
-                transition: 'all 0.15s ease'
-              }}>
-                {selected ? '✓' : agent.icon}
-              </span>
-              <span style={{ flex: 1, textAlign: 'left', fontWeight: selected ? 500 : 400, fontSize: 11 }}>
-                {agent.label}
-              </span>
             </button>
           )
         })}
       </div>
 
-      <div style={{
-        fontFamily: 'var(--font-sans)',
-        fontSize: 10,
-        fontWeight: 500,
-        letterSpacing: '0.08em',
-        textTransform: 'uppercase',
-        color: 'var(--dim)',
-        marginBottom: 8
-      }}>
-        Instance Count
+      <div className="px px-field custom-cmd">
+        <span className="custom-cmd-prompt">$</span>
+        <input
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustom() } }}
+          placeholder="any other command, e.g. aider --model sonnet"
+          spellCheck={false}
+        />
+        <button className="px btn btn-ghost custom-cmd-add" onClick={addCustom} disabled={!draft.trim()}>
+          Add
+        </button>
       </div>
 
-      <div style={{ display: 'flex', gap: 5, marginBottom: 14 }}>
-        {LAYOUT_OPTIONS.map((opt) => {
-          const selected = count === opt
-          return (
-            <button
-              key={opt}
-              onClick={() => { setCount(opt); onChange?.({ agents, count: opt }) }}
-              style={{
-                flex: 1,
-                padding: '8px 0',
-                borderRadius: 7,
-                background: selected
-                  ? 'linear-gradient(135deg, rgba(212,163,115,0.15), rgba(212,163,115,0.05))'
-                  : 'rgba(255,255,255,0.015)',
-                border: selected
-                  ? '0.5px solid rgba(212,163,115,0.3)'
-                  : '0.5px solid rgba(255,255,255,0.03)',
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-                fontFamily: 'var(--font-mono)',
-                fontSize: 13,
-                fontWeight: selected ? 600 : 400,
-                color: selected ? 'var(--accent)' : 'var(--dim)',
-                textAlign: 'center',
-                position: 'relative'
-              }}
-              onMouseEnter={(e) => {
-                if (!selected) {
-                  e.currentTarget.style.background = 'rgba(255,255,255,0.03)'
-                  e.currentTarget.style.borderColor = 'rgba(255,255,255,0.06)'
-                }
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = selected
-                  ? 'linear-gradient(135deg, rgba(212,163,115,0.15), rgba(212,163,115,0.05))'
-                  : 'rgba(255,255,255,0.015)'
-                e.currentTarget.style.borderColor = selected
-                  ? 'rgba(212,163,115,0.3)'
-                  : 'rgba(255,255,255,0.03)'
-              }}
-            >
-              <div style={{ fontSize: 13, lineHeight: 1 }}>{opt}</div>
-              <div style={{
-                fontSize: 7,
-                color: selected ? 'rgba(212,163,115,0.5)' : 'rgba(255,255,255,0.15)',
-                marginTop: 4,
-                letterSpacing: '0.05em'
-              }}>
-                {opt === 1 ? 'single' : opt === 2 ? 'split' : `${Math.round(Math.sqrt(opt))}×${Math.round(Math.sqrt(opt))}`}
-              </div>
-            </button>
-          )
-        })}
+      {/* ---- launch ---- */}
+      <div className="loadout-footer">
+        <div className="loadout-summary">
+          {note && <div className="loadout-note">{note}</div>}
+          <div>{summary}</div>
+        </div>
+        {onBack && (
+          <button className="px btn btn-ghost" onClick={onBack}>
+            <Icon name="chevronLeft" pixel={1.25} />
+            Back
+          </button>
+        )}
+        <button
+          className="px btn btn-primary loadout-launch"
+          disabled={launchDisabled}
+          onClick={() => onLaunch({ agents: slots, count })}
+        >
+          <Icon name="play" pixel={1.25} />
+          {launchLabel}
+        </button>
       </div>
-
-      <button
-        onClick={() => onLaunch({ agents, count })}
-        style={{
-          width: '100%',
-          padding: '8px 0',
-          borderRadius: 8,
-          background: agents.length > 0
-            ? 'linear-gradient(135deg, rgba(212,163,115,0.2), rgba(212,163,115,0.08))'
-            : 'rgba(255,255,255,0.02)',
-          border: agents.length > 0
-            ? '0.5px solid rgba(212,163,115,0.3)'
-            : '0.5px solid rgba(255,255,255,0.03)',
-          cursor: agents.length > 0 ? 'pointer' : 'default',
-          transition: 'all 0.15s ease',
-          fontFamily: 'var(--font-mono)',
-          fontSize: 12,
-          fontWeight: 500,
-          color: agents.length > 0 ? 'var(--accent)' : 'var(--dim)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 8,
-          letterSpacing: '0.05em'
-        }}
-        onMouseEnter={(e) => {
-          if (agents.length > 0) {
-            e.currentTarget.style.background = 'linear-gradient(135deg, rgba(212,163,115,0.25), rgba(212,163,115,0.1))'
-          }
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.background = agents.length > 0
-            ? 'linear-gradient(135deg, rgba(212,163,115,0.2), rgba(212,163,115,0.08))'
-            : 'rgba(255,255,255,0.02)'
-        }}
-      >
-        <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" stroke="none">
-          <polygon points="4,2 14,8 4,14" />
-        </svg>
-        Launch
-      </button>
     </div>
   )
 }

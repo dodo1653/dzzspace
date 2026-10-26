@@ -1,118 +1,145 @@
-import React, { useState, useCallback, useMemo } from 'react'
+import React, { useState, useCallback, useEffect, useRef } from 'react'
 import PaneHeader from './PaneHeader'
 import PaneFooter from './PaneFooter'
-import TerminalInstance from './TerminalInstance'
+import TerminalInstance, { TerminalHandle } from './TerminalInstance'
+import { paneIdentity } from './Mascot'
 import { useWorkspaceStore } from '../store/workspaceStore'
-import { useTerminalStore } from '../store/terminalStore'
-import { PaneConfig, LayoutPreset } from '../types'
+import { useSettingsStore } from '../store/settingsStore'
+import { useActivityStore, setFocusedPane, forgetPane } from '../store/activityStore'
+import { commandFor, matchAgent } from '../utils/agents'
+import { PaneConfig } from '../types'
 
 interface TerminalPaneProps {
   pane: PaneConfig
   paneIndex: number
   isActive: boolean
   workspaceCwd: string
-  paneCount: number
-  layout: LayoutPreset | undefined
+  canAdd: boolean
+  visible: boolean
 }
 
-const LAYOUT_MAX: Record<string, number> = { '1': 1, '2v': 2, '4': 4, '6': 6, '9': 9 }
-
-const TerminalPane: React.FC<TerminalPaneProps> = ({ pane, paneIndex, isActive, workspaceCwd, paneCount, layout }) => {
+const TerminalPane: React.FC<TerminalPaneProps> = ({ pane, paneIndex, isActive, workspaceCwd, canAdd, visible }) => {
   const renamePane = useWorkspaceStore((s) => s.renamePane)
   const closePane = useWorkspaceStore((s) => s.closePane)
   const setActivePane = useWorkspaceStore((s) => s.setActivePane)
   const setPaneStatus = useWorkspaceStore((s) => s.setPaneStatus)
   const setTerminalId = useWorkspaceStore((s) => s.setTerminalId)
-  const setPaneColor = useWorkspaceStore((s) => s.setPaneColor)
+  const setPaneLiveAgent = useWorkspaceStore((s) => s.setPaneLiveAgent)
   const addPane = useWorkspaceStore((s) => s.addPane)
-  const registerTerminal = useTerminalStore((s) => s.registerTerminal)
-  const [cwd, setCwd] = useState('~')
+  const fontSize = useSettingsStore((s) => s.fontSize)
+  const activity = useActivityStore((s) => s.byPane[pane.id] ?? 'idle')
+
+  const [cwd, setCwd] = useState(workspaceCwd)
   const [resetKey, setResetKey] = useState(0)
+  const termRef = useRef<TerminalHandle>(null)
 
-  const maxPanes = layout ? (LAYOUT_MAX[String(layout)] ?? 9) : 9
-  const hideAddButton = paneCount >= maxPanes
+  const identity = paneIdentity(pane)
+  const configured = pane.agent ? commandFor(pane.agent) : ''
 
-  const handleTerminalReady = useCallback((id: string) => {
+  // live-agent bookkeeping (refs: read from terminal callbacks)
+  const liveRef = useRef(pane.liveAgent)
+  liveRef.current = pane.liveAgent
+  const startedAt = useRef(0)
+  const promptsSeen = useRef(0)
+  const integration = useRef(false)
+
+  // A configured agent is shown straight away, before the shell confirms it
+  useEffect(() => {
+    promptsSeen.current = 0
+    integration.current = false
+    startedAt.current = Date.now()
+    setPaneLiveAgent(pane.id, configured || null)
+  }, [resetKey])
+
+  useEffect(() => {
+    if (!isActive) return
+    setFocusedPane(pane.id)
+    termRef.current?.focus()
+  }, [isActive, pane.id])
+
+  useEffect(() => () => forgetPane(pane.id), [pane.id])
+
+  const handleReady = useCallback((id: string) => {
     setTerminalId(pane.id, id)
     setPaneStatus(pane.id, 'running')
-    registerTerminal(pane.id, id, () => {})
-  }, [pane.id, setTerminalId, setPaneStatus, registerTerminal])
-
-  const handleProfileChange = useCallback((profile: string) => {
-    const accents: Record<string, string> = {
-      claude: '#b88a5c', kilo: '#b483d4', gemini: '#6d8ae8',
-      codex: '#4cc2a0', devin: '#58b9c6'
-    }
-    setPaneColor(pane.id, accents[profile] || pane.color)
-  }, [pane.id, pane.color, setPaneColor])
+  }, [pane.id, setTerminalId, setPaneStatus])
 
   const handleExit = useCallback((exitCode: number) => {
     setPaneStatus(pane.id, 'exited', exitCode)
-  }, [pane.id, setPaneStatus])
+    setPaneLiveAgent(pane.id, null)
+  }, [pane.id, setPaneStatus, setPaneLiveAgent])
 
-  const handleClose = useCallback(() => {
-    if (pane.terminalId) {
-      window.dzz.pty.destroy(pane.terminalId)
+  const handleCommand = useCallback((line: string, fromIntegration: boolean) => {
+    if (fromIntegration) integration.current = true
+    // keystrokes typed *inside* a running CLI are not shell commands
+    else if (liveRef.current) return
+    const trimmed = line.trim()
+    const isAgent = !!matchAgent(trimmed) || (!!configured && trimmed === configured)
+    startedAt.current = Date.now()
+    setPaneLiveAgent(pane.id, isAgent ? trimmed : null)
+  }, [pane.id, configured, setPaneLiveAgent])
+
+  const handlePrompt = useCallback(() => {
+    promptsSeen.current += 1
+    if (!liveRef.current) return
+    // the very first prompt appears before a configured agent has started
+    if (configured && promptsSeen.current === 1 && !integration.current) return
+    if (integration.current || Date.now() - startedAt.current > 1500) {
+      setPaneLiveAgent(pane.id, null)
     }
-    closePane(pane.id)
-  }, [pane.id, pane.terminalId, closePane])
+  }, [pane.id, configured, setPaneLiveAgent])
 
-  const handleAddPane = useCallback(() => {
-    addPane()
-  }, [addPane])
-
-  const handleRename = useCallback((name: string) => {
-    renamePane(pane.id, name)
-  }, [pane.id, renamePane])
-
-  const handleSelect = useCallback(() => {
-    setActivePane(pane.id)
+  const handleFocus = useCallback(() => {
+    if (useWorkspaceStore.getState().activePaneId !== pane.id) setActivePane(pane.id)
   }, [pane.id, setActivePane])
 
-  const onTerminalDataRef = useMemo(() => () => {}, [])
-  const initCommand = pane.agent || ''
-
+  const handleClose = useCallback(() => closePane(pane.id), [pane.id, closePane])
+  const handleRename = useCallback((name: string) => renamePane(pane.id, name), [pane.id, renamePane])
   const handleReset = useCallback(() => {
-    if (pane.terminalId) {
-      window.dzz.pty.destroy(pane.terminalId).catch(() => {})
-    }
     setPaneStatus(pane.id, 'starting')
-    setTerminalId(pane.id, '')
-    setCwd('~')
+    setCwd(workspaceCwd)
     setResetKey((k) => k + 1)
-  }, [pane.terminalId, pane.id, setPaneStatus, setTerminalId])
+  }, [pane.id, workspaceCwd, setPaneStatus])
 
   return (
     <div
-      className={`pane-container ${isActive ? 'active' : ''} pane-entrance`}
-      style={{ '--pane-color': pane.color } as React.CSSProperties}
+      className={`pane pane-entrance${isActive ? ' is-active' : ''}`}
+      style={{ '--pane-accent': identity.accent } as React.CSSProperties}
+      onMouseDown={() => { if (!isActive) setActivePane(pane.id) }}
     >
       <PaneHeader
         pane={pane}
+        identity={identity}
         paneIndex={paneIndex}
         isActive={isActive}
-        hideAddButton={hideAddButton}
+        activity={activity}
+        canAdd={canAdd}
         onRename={handleRename}
-        onAddPane={handleAddPane}
+        onAddPane={addPane}
         onClose={handleClose}
-        onSelect={handleSelect}
         onRefresh={handleReset}
       />
       <div className="pane-body">
         <TerminalInstance
           key={resetKey}
+          ref={termRef}
           paneId={pane.id}
-          terminalId={null}
-          workspaceCwd={workspaceCwd}
-          onTerminalReady={handleTerminalReady}
-          onTerminalData={onTerminalDataRef}
+          cwd={workspaceCwd}
+          initCommand={configured}
+          fontSize={fontSize}
+          accent={identity.accent}
+          newlineSeq={identity.agent.newline}
+          autoFocus={isActive}
+          visible={visible}
+          onReady={handleReady}
           onExit={handleExit}
-          onCwdChange={setCwd}
-          onProfileChange={handleProfileChange}
-          initCommand={initCommand}
+          onCwd={setCwd}
+          onCommand={handleCommand}
+          onPrompt={handlePrompt}
+          onFocus={handleFocus}
         />
       </div>
-      <PaneFooter pane={pane} cwd={cwd} />
+      <PaneFooter pane={pane} cwd={cwd} onRestart={handleReset} />
     </div>
   )
 }

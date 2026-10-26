@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import logoImage from '../assets/logo.png'
+import logoImage from '../assets/logo-256.png'
 import { useWorkspaceStore } from '../store/workspaceStore'
 import { IconTrash } from './icons'
 import { playLandingClick, playLandingCreate, playLandingSwitch, playLandingDelete, playLandingHover } from '../utils/sound'
@@ -131,7 +131,7 @@ const LandingScreen: React.FC = () => {
   const stepNum = step === 'setup' ? 1 : 2
 
   const formContent = (
-    <div className="landing-scroll">
+    <div>
       <StepIndicator current={stepNum} />
       <div style={{
         animation: fadeDir === 'in'
@@ -288,7 +288,7 @@ const LandingScreen: React.FC = () => {
               </div>
 
               <div className="landing-scroll">
-                <div style={{ padding: '2px 0 4px' }}>
+                {!showCreate && <div style={{ padding: '2px 0 4px' }}>
                   {sorted.map((ws, idx) => {
                     const isHovered = hovered === ws.id
                     return (
@@ -360,7 +360,7 @@ const LandingScreen: React.FC = () => {
                       </div>
                     )
                   })}
-                </div>
+                </div>}
 
                 <div style={{
                   padding: '6px 22px 18px',
@@ -603,32 +603,9 @@ const AgentStep: React.FC<AgentStepProps> = ({ agentConfig, onChange, onCreate, 
       value={agentConfig}
       onChange={onChange}
       onLaunch={onCreate}
+      onBack={() => { onBack(); playLandingClick() }}
+      compact
     />
-    <div style={{
-      display: 'flex', gap: 8, justifyContent: 'flex-end',
-      marginTop: 12, borderTop: '1.5px solid rgba(255,255,255,0.02)',
-      paddingTop: 12
-    }}>
-      <button
-        onClick={() => { onBack(); playLandingClick() }}
-        style={{
-          padding: '7px 16px', borderRadius: 6,
-          fontSize: 10, fontWeight: 400,
-          fontFamily: 'var(--font-sans)',
-          color: 'var(--muted)',
-          border: '1.5px solid rgba(255,255,255,0.04)',
-          transition: 'all 0.12s ease',
-          display: 'flex', alignItems: 'center', gap: 5
-        }}
-        onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.03)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)' }}
-        onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.04)' }}
-      >
-        <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M10 13l-5-5 5-5" />
-        </svg>
-        Back
-      </button>
-    </div>
   </div>
 )
 

@@ -1,71 +1,73 @@
 import React from 'react'
 import TerminalPane from './TerminalPane'
-import LayoutSwitcher from './LayoutSwitcher'
+import AmbientBackground from './AmbientBackground'
+import { Icon } from './pixel/Sprite'
 import { useWorkspaceStore } from '../store/workspaceStore'
-import { PaneConfig, LayoutPreset } from '../types'
+import { LayoutPreset } from '../types'
 
-function getGridTemplate(preset: LayoutPreset): { cols: string; rows: string } {
-  switch (preset) {
-    case 1:
-      return { cols: '1fr', rows: '1fr' }
-    case '2v':
-      return { cols: '1fr 1fr', rows: '1fr' }
-    case 4:
-      return { cols: '1fr 1fr', rows: '1fr 1fr' }
-    case 6:
-      return { cols: '1fr 1fr 1fr', rows: '1fr 1fr' }
-    case 9:
-      return { cols: '1fr 1fr 1fr', rows: '1fr 1fr 1fr' }
-    default:
-      return { cols: '1fr 1fr', rows: '1fr 1fr' }
-  }
+const GRID: Record<string, { cols: string; rows: string; max: number }> = {
+  '1': { cols: '1fr', rows: '1fr', max: 1 },
+  '2v': { cols: '1fr 1fr', rows: '1fr', max: 2 },
+  '4': { cols: '1fr 1fr', rows: '1fr 1fr', max: 4 },
+  '6': { cols: '1fr 1fr 1fr', rows: '1fr 1fr', max: 6 },
+  '9': { cols: '1fr 1fr 1fr', rows: '1fr 1fr 1fr', max: 9 }
+}
+
+export function layoutMax(layout: LayoutPreset): number {
+  return GRID[String(layout)]?.max ?? 9
 }
 
 const TerminalGrid: React.FC = () => {
   const workspaces = useWorkspaceStore((s) => s.workspaces)
   const activeId = useWorkspaceStore((s) => s.activeWorkspaceId)
   const activePaneId = useWorkspaceStore((s) => s.activePaneId)
+  const addPane = useWorkspaceStore((s) => s.addPane)
 
-  if (workspaces.length === 0) return null
+  const active = workspaces.find((w) => w.id === activeId)
 
   return (
-    <div style={{ flex: 1, position: 'relative', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-      <div className="grid-area" style={{ position: 'relative' }}>
+    <div className="grid-shell">
+      <AmbientBackground />
+      <div className="grid-area">
         {workspaces.map((ws) => {
-          const isActive = ws.id === activeId
-          const { cols, rows } = getGridTemplate(ws.layout)
-          const panes = ws.panes
-          if (panes.length === 0) return null
-
+          const isActiveWs = ws.id === activeId
+          const g = GRID[String(ws.layout)] ?? GRID['4']
+          if (ws.panes.length === 0) return null
           return (
             <div
               key={ws.id}
               className="grid-container"
               style={{
-                position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-                gridTemplateColumns: cols,
-                gridTemplateRows: rows,
-                gridAutoFlow: 'row',
-                display: isActive ? 'grid' : 'none'
+                gridTemplateColumns: g.cols,
+                gridTemplateRows: g.rows,
+                display: isActiveWs ? 'grid' : 'none'
               }}
             >
-              {panes.map((pane: PaneConfig, idx: number) => (
-                <div key={pane.id} style={{ minWidth: 0, minHeight: 0, display: 'flex' }}>
+              {ws.panes.map((pane, idx) => (
+                <div key={pane.id} className="grid-cell">
                   <TerminalPane
                     pane={pane}
                     paneIndex={idx + 1}
-                    isActive={pane.id === activePaneId}
+                    isActive={isActiveWs && pane.id === activePaneId}
                     workspaceCwd={ws.cwd || ''}
-                    paneCount={panes.length}
-                    layout={ws.layout}
+                    canAdd={ws.panes.length < g.max}
+                    visible={isActiveWs}
                   />
                 </div>
               ))}
             </div>
           )
         })}
+
+        {active && active.panes.length === 0 && (
+          <div className="grid-empty">
+            <div className="px-label">No panes open</div>
+            <button className="px btn btn-primary" onClick={addPane}>
+              <Icon name="plus" pixel={1.25} /> New pane
+            </button>
+          </div>
+        )}
       </div>
-      <LayoutSwitcher />
     </div>
   )
 }

@@ -1,482 +1,242 @@
-import React, { useState, useCallback } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
+import { WorkspaceIcon, WorkspaceIconPicker } from './WorkspaceIcon'
+import ShellNameTag from './ShellNameTag'
 import { useWorkspaceStore } from '../store/workspaceStore'
-import { IconArrowLeft, IconGrid, IconPlus, IconTrash } from './icons'
-import { playClick, playCreate, playSwitch, playLandingClick } from '../utils/sound'
-import AgentConfigurator from './AgentConfigurator'
+import { useSettingsStore, FONT_DEFAULT } from '../store/settingsStore'
+import { useActivityStore } from '../store/activityStore'
+import { useUiStore } from '../store/uiStore'
+import { Icon } from './pixel/Sprite'
+import { Mascot, ActivityBadge, paneIdentity } from './Mascot'
+import { prettyPath } from './PaneFooter'
+import { Workspace } from '../types'
+import { SHORTCUT_HINTS } from '../utils/shortcuts'
+import { playClick, playSwitch, playDelete, playSound } from '../utils/sound'
 
-const Sidebar: React.FC = () => {
-  const workspaces = useWorkspaceStore((s) => s.workspaces)
-  const activeId = useWorkspaceStore((s) => s.activeWorkspaceId)
+const WorkspaceCard: React.FC<{ ws: Workspace; active: boolean }> = ({ ws, active }) => {
   const selectWorkspace = useWorkspaceStore((s) => s.selectWorkspace)
-  const deleteWorkspaceStore = useWorkspaceStore((s) => s.deleteWorkspace)
-  const createWorkspace = useWorkspaceStore((s) => s.createWorkspace)
-  const updateAgentConfig = useWorkspaceStore((s) => s.updateWorkspaceAgentConfig)
+  const deleteWorkspace = useWorkspaceStore((s) => s.deleteWorkspace)
   const renameWorkspace = useWorkspaceStore((s) => s.renameWorkspace)
-  const goBackToLanding = useWorkspaceStore((s) => s.goBackToLanding)
-  const [showCreate, setShowCreate] = useState(false)
-  const [newName, setNewName] = useState('')
-  const [newDir, setNewDir] = useState('')
-  const [renamingId, setRenamingId] = useState<string | null>(null)
-  const [editName, setEditName] = useState('')
-  const [configuringId, setConfiguringId] = useState<string | null>(null)
-  const [exitingId, setExitingId] = useState<string | null>(null)
+  const openModal = useUiStore((s) => s.openModal)
+  const [renaming, setRenaming] = useState(false)
+  const [draft, setDraft] = useState(ws.name)
+  const [armed, setArmed] = useState(false)
+  const [picking, setPicking] = useState(false)
+  const closePicker = useCallback(() => setPicking(false), [])
+  const armTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const handleBrowse = async () => {
-    const selected = await window.dzz.dialog.selectDirectory()
-    if (selected) { setNewDir(selected); playClick() }
+  useEffect(() => () => { if (armTimer.current) clearTimeout(armTimer.current) }, [])
+
+  const commitRename = () => {
+    const name = draft.trim()
+    if (name && name !== ws.name) renameWorkspace(ws.id, name)
+    setRenaming(false)
   }
 
-  const handleCreate = () => {
-    const name = newName.trim() || `workspace-${workspaces.length + 1}`
-    createWorkspace(name, newDir)
-    playCreate()
-    setNewName('')
-    setNewDir('')
-    setShowCreate(false)
-  }
-
-  const handleSelect = (id: string) => {
-    selectWorkspace(id)
-    playSwitch()
-  }
-
-  const closeRenameWithAnimation = (id: string) => {
-    setExitingId('rename:' + id)
-    setTimeout(() => { setRenamingId(null); setExitingId(null) }, 150)
-  }
-
-  const closeConfigWithAnimation = (id: string) => {
-    setExitingId('config:' + id)
-    setTimeout(() => { setConfiguringId(null); setExitingId(null) }, 150)
-  }
-
-  const handleDelete = useCallback((e: React.MouseEvent, wsId: string, panes: { terminalId: string | null }[]) => {
+  const onDelete = (e: React.MouseEvent) => {
     e.stopPropagation()
-    panes.forEach((p) => {
-      if (p.terminalId) window.dzz.pty.destroy(p.terminalId)
-    })
-    deleteWorkspaceStore(wsId)
-    playClick()
-  }, [deleteWorkspaceStore])
+    if (!armed) {
+      setArmed(true)
+      playSound('arm')
+      armTimer.current = setTimeout(() => setArmed(false), 2600)
+      return
+    }
+    ws.panes.forEach((p) => { if (p.terminalId) window.dzz.pty.destroy(p.terminalId).catch(() => {}) })
+    deleteWorkspace(ws.id)
+    playDelete()
+  }
+
+  const folder = ws.cwd ? ws.cwd.split(/[/\\]/).filter(Boolean).pop() : ''
 
   return (
-    <div style={{
-      width: 280,
-      background: 'rgba(8,8,12,0.65)',
-      borderRight: '1.5px solid rgba(255,255,255,0.04)',
-      display: 'flex',
-      flexDirection: 'column',
-      flexShrink: 0,
-      overflow: 'hidden',
-      position: 'relative'
-    }}>
-      <div style={{
-        padding: '20px 20px 16px',
-        borderBottom: '1.5px solid rgba(255,255,255,0.03)',
-        display: 'flex',
-        alignItems: 'center',
-        gap: 12
-      }}>
-        <button
-          onClick={() => { goBackToLanding(); playLandingClick() }}
-          style={{
-            padding: 7,
-            borderRadius: 6,
-            color: 'var(--dim)',
-            transition: 'all 0.12s ease',
-            display: 'flex',
-            flexShrink: 0
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.color = 'var(--text)'
-            e.currentTarget.style.background = 'rgba(255,255,255,0.03)'
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.color = 'var(--dim)'
-            e.currentTarget.style.background = 'transparent'
-          }}
-          title="Back to workspace selection"
-        >
-          <IconArrowLeft size={15} />
-        </button>
-        <span style={{
-          fontFamily: 'var(--font-mono)',
-          fontSize: 12,
-          fontWeight: 550,
-          letterSpacing: '0.1em',
-          textTransform: 'uppercase',
-          color: 'var(--dim)',
-          flex: 1
-        }}>
-          workspaces
-        </span>
-        <button
-          onClick={() => { setShowCreate(true); playClick() }}
-          style={{
-            padding: 7,
-            borderRadius: 6,
-            color: 'var(--dim)',
-            transition: 'all 0.12s ease',
-            display: 'flex'
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.color = 'var(--accent)'
-            e.currentTarget.style.background = 'var(--accent-glow)'
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.color = 'var(--dim)'
-            e.currentTarget.style.background = 'transparent'
-          }}
-          title="New workspace"
-        >
-          <IconPlus size={15} />
-        </button>
-      </div>
-
-      <div style={{ flex: 1, overflow: 'auto', padding: '8px 0' }}>
-        {showCreate && (
-          <div style={{ padding: '12px 20px', borderBottom: '0.5px solid rgba(255,255,255,0.02)' }}>
+    <div
+      className={`px ws-card${active ? ' is-active' : ''}${armed ? ' is-armed' : ''}`}
+      onClick={() => { if (!active) { selectWorkspace(ws.id); playSwitch() } }}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => { if (e.key === 'Enter' && !renaming) selectWorkspace(ws.id) }}
+    >
+      <WorkspaceIcon
+        ws={ws}
+        title="Change icon"
+        onClick={(e) => { e.stopPropagation(); setPicking((v) => !v); playSound('open') }}
+      />
+      {picking && <WorkspaceIconPicker ws={ws} onClose={closePicker} />}
+      <div className="ws-text">
+        {renaming ? (
+          <span className="px px-field ws-rename" onClick={(e) => e.stopPropagation()}>
             <input
               autoFocus
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onBlur={commitRename}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && newDir) handleCreate()
-                if (e.key === 'Escape') { setShowCreate(false); setNewName(''); setNewDir('') }
+                e.stopPropagation()
+                if (e.key === 'Enter') commitRename()
+                if (e.key === 'Escape') { setDraft(ws.name); setRenaming(false) }
               }}
-              placeholder="workspace name"
-              style={{
-                width: '100%',
-                padding: '9px 12px',
-                  background: 'rgba(0,0,0,0.25)',
-                  border: '1.5px solid rgba(255,255,255,0.05)',
-                  borderRadius: 6,
-                fontFamily: 'var(--font-mono)',
-                fontSize: 12,
-                color: 'var(--text)',
-                outline: 'none',
-                marginBottom: 10
-              }}
-              onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--accent-dim)' }}
-              onBlur={(e) => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.04)' }}
+              spellCheck={false}
             />
-            <div
-              onClick={handleBrowse}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                padding: '8px 12px',
-                  background: newDir ? 'rgba(0,0,0,0.25)' : 'transparent',
-                  border: newDir
-                    ? '1.5px solid rgba(255,255,255,0.05)'
-                    : '1.5px dashed rgba(255,255,255,0.05)',
-                borderRadius: 6,
-                cursor: 'pointer',
-                transition: 'all 0.12s ease',
-                marginBottom: 14
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = 'var(--accent-dim)'
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = newDir ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.04)'
-              }}
-            >
-              <svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke={newDir ? 'var(--accent)' : 'var(--dim)'} strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M1.5 3.5a1 1 0 011-1h3L7 4h4.5a1 1 0 011 1v5.5a1 1 0 01-1 1h-10a1 1 0 01-1-1V3.5z" />
-              </svg>
-              <span style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: 11,
-                color: newDir ? 'var(--muted)' : 'var(--dim)',
-                flex: 1,
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap'
-              }}>
-                {newDir || 'select directory'}
-              </span>
-            </div>
-            <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
-              <button
-                onClick={() => { setShowCreate(false); setNewName(''); setNewDir('') }}
-                style={{
-                  padding: '7px 16px',
-                  borderRadius: 5,
-                  fontSize: 11, fontWeight: 450,
-                  fontFamily: 'var(--font-mono)',
-                  color: 'var(--dim)',
-                  transition: 'background 0.12s ease'
-                }}
-                onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.03)' }}
-                onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent' }}
-              >
-                cancel
-              </button>
-              <button
-                onClick={handleCreate}
-                disabled={!newDir}
-                style={{
-                  padding: '7px 16px',
-                  borderRadius: 5,
-                  fontSize: 11, fontWeight: 500,
-                  fontFamily: 'var(--font-mono)',
-                  color: newDir ? '#0a0a0f' : 'var(--dim)',
-                  background: newDir ? 'var(--accent)' : 'rgba(255,255,255,0.03)',
-                  cursor: newDir ? 'pointer' : 'default',
-                  transition: 'opacity 0.12s ease'
-                }}
-                onMouseEnter={(e) => {
-                  if (newDir) e.currentTarget.style.opacity = '0.85'
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.opacity = '1'
-                }}
-              >
-                create
-              </button>
-            </div>
-          </div>
+          </span>
+        ) : (
+          <span className="ws-name">{ws.name}</span>
         )}
-        {workspaces.map((ws) => {
-          const isActive = ws.id === activeId
+        <span className="ws-meta" title={ws.cwd}>
+          {ws.panes.length} {ws.panes.length === 1 ? 'pane' : 'panes'}
+          {folder && <><span className="ws-meta-sep">/</span>{folder}</>}
+        </span>
+      </div>
+      {!renaming && (
+        <div className="ws-actions" onClick={(e) => e.stopPropagation()}>
+          <button className="px icon-btn" title="Rename" onClick={() => { setDraft(ws.name); setRenaming(true); playClick() }}>
+            <Icon name="pencil" pixel={1.25} />
+          </button>
+          <button className="px icon-btn" title="Agent loadout" onClick={() => { openModal({ type: 'loadout', mode: 'edit', workspaceId: ws.id }) }}>
+            <Icon name="gear" pixel={1.25} />
+          </button>
+          <button className={`px icon-btn danger${armed ? ' armed' : ''}`} title={armed ? 'Click again to delete' : 'Delete workspace'} onClick={onDelete}>
+            <Icon name="trash" pixel={1.25} />
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+const PaneList: React.FC<{ ws: Workspace }> = ({ ws }) => {
+  const activePaneId = useWorkspaceStore((s) => s.activePaneId)
+  const setActivePane = useWorkspaceStore((s) => s.setActivePane)
+  const activity = useActivityStore((s) => s.byPane)
+  const openModal = useUiStore((s) => s.openModal)
+  const setRenaming = useUiStore((s) => s.setRenaming)
+  const renamePane = useWorkspaceStore((s) => s.renamePane)
+
+  return (
+    <div className="sb-section">
+      <div className="sb-section-head">
+        <span className="px-label">Panes</span>
+        <button className="px btn btn-ghost sb-loadout-btn" onClick={() => { openModal({ type: 'loadout', mode: 'edit', workspaceId: ws.id }) }}>
+          <Icon name="gear" pixel={1} />
+          Loadout
+        </button>
+      </div>
+      <div className="pane-list">
+        {ws.panes.map((p, i) => {
+          const id = paneIdentity(p)
+          const isActive = p.id === activePaneId
+          const act = activity[p.id] ?? 'idle'
           return (
-            <>
             <div
-              key={ws.id}
-              className="sidebar-item"
-              onClick={() => handleSelect(ws.id)}
-              style={{
-                padding: '20px 22px',
-                cursor: 'pointer',
-                background: isActive
-                  ? 'linear-gradient(to right, rgba(212,163,115,0.05), transparent)'
-                  : 'transparent',
-                borderLeft: isActive ? '4px solid var(--accent)' : '4px solid transparent',
-                borderBottom: '1.5px solid rgba(255,255,255,0.025)',
-                transition: 'all 0.15s ease',
-                position: 'relative'
-              }}
-              onMouseEnter={(e) => {
-                if (!isActive) {
-                  e.currentTarget.style.background = 'rgba(255,255,255,0.015)'
-                }
-                const btns = e.currentTarget.querySelectorAll('.sidebar-delete-btn, .sidebar-edit-btn') as NodeListOf<HTMLElement>
-                btns.forEach((b) => { b.style.opacity = '1' })
-              }}
-              onMouseLeave={(e) => {
-                if (!isActive) {
-                  e.currentTarget.style.background = 'transparent'
-                }
-                const btns = e.currentTarget.querySelectorAll('.sidebar-delete-btn, .sidebar-edit-btn') as NodeListOf<HTMLElement>
-                btns.forEach((b) => { b.style.opacity = '0' })
-              }}
+              key={p.id}
+              role="button"
+              tabIndex={0}
+              className={`pane-row${isActive ? ' is-active' : ''}`}
+              style={{ '--row-accent': id.accent } as React.CSSProperties}
+              onClick={() => setActivePane(p.id)}
+              onKeyDown={(e) => { if (e.key === 'Enter') setActivePane(p.id) }}
+              data-sound="select"
+              title={`Alt+${i + 1}`}
             >
-              <div style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: 15,
-                fontWeight: 480,
-                color: isActive ? 'var(--text)' : 'var(--muted)',
-                letterSpacing: '-0.01em',
-                marginBottom: 6
-              }}>
-                {ws.name}
-              </div>
-              <div style={{
-                fontSize: 11,
-                color: 'var(--dim)',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                fontFamily: 'var(--font-mono)'
-              }}>
-                <IconGrid size={11} />
-                <span>{ws.panes.length} {ws.panes.length === 1 ? 'pane' : 'panes'}</span>
-                {ws.cwd && (
-                  <>
-                    <span style={{ opacity: 0.25, margin: '0 3px' }}>/</span>
-                    <span style={{ opacity: 0.45 }}>{ws.cwd.split(/[/\\]/).pop()}</span>
-                  </>
-                )}
-              </div>
-              <div style={{
-                position: 'absolute',
-                top: 10,
-                right: 10,
-                display: 'flex',
-                gap: 2
-              }}>
-                <button
-                  className="sidebar-edit-btn"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setRenamingId(renamingId === ws.id ? null : ws.id)
-                    setEditName(ws.name)
-                    if (configuringId === ws.id) setConfiguringId(null)
-                    playClick()
-                  }}
-                  style={{
-                    padding: 4,
-                    borderRadius: 4,
-                    color: renamingId === ws.id ? '#7c8cd4' : 'var(--dim)',
-                    opacity: 0,
-                    transition: 'opacity 0.12s ease, color 0.12s ease, background 0.12s ease',
-                    display: 'flex',
-                    background: renamingId === ws.id ? 'rgba(124,140,212,0.1)' : 'transparent'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.color = '#7c8cd4'
-                    e.currentTarget.style.background = 'rgba(124,140,212,0.1)'
-                  }}
-                  onMouseLeave={(e) => {
-                    if (renamingId !== ws.id) {
-                      e.currentTarget.style.color = 'var(--dim)'
-                      e.currentTarget.style.background = 'transparent'
-                    }
-                  }}
-                  title="Rename workspace"
-                >
-                  <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M11.5 2.5a1.5 1.5 0 012 2l-9 9L2 14l.5-2.5 9-9z" />
-                  </svg>
-                </button>
-                <button
-                  className="sidebar-edit-btn"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    setConfiguringId(configuringId === ws.id ? null : ws.id)
-                    if (renamingId === ws.id) setRenamingId(null)
-                    playClick()
-                  }}
-                  style={{
-                    padding: 4,
-                    borderRadius: 4,
-                    color: configuringId === ws.id ? '#7c8cd4' : 'var(--dim)',
-                    opacity: 0,
-                    transition: 'opacity 0.12s ease, color 0.12s ease, background 0.12s ease',
-                    display: 'flex',
-                    background: configuringId === ws.id ? 'rgba(124,140,212,0.1)' : 'transparent'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.color = '#7c8cd4'
-                    e.currentTarget.style.background = 'rgba(124,140,212,0.1)'
-                  }}
-                  onMouseLeave={(e) => {
-                    if (configuringId !== ws.id) {
-                      e.currentTarget.style.color = 'var(--dim)'
-                      e.currentTarget.style.background = 'transparent'
-                    }
-                  }}
-                  title="Agent setup"
-                >
-                  <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" stroke="none">
-                    <polygon points="4,2 14,8 4,14" />
-                  </svg>
-                </button>
-                <button
-                  className="sidebar-delete-btn"
-                  onClick={(e) => handleDelete(e, ws.id, ws.panes)}
-                  style={{
-                    padding: 4,
-                    borderRadius: 4,
-                    color: 'var(--dim)',
-                    opacity: 0,
-                    transition: 'opacity 0.12s ease, color 0.12s ease, background 0.12s ease',
-                    display: 'flex'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.color = 'var(--error)'
-                    e.currentTarget.style.background = 'rgba(227,86,124,0.1)'
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.color = 'var(--dim)'
-                    e.currentTarget.style.background = 'transparent'
-                  }}
-                  title="Delete workspace"
-                >
-                  <IconTrash size={12} />
-                </button>
-              </div>
+              <Mascot agent={id.agent} palette={id.palette} pixel={1.25} />
+              <span className="pane-row-text">
+                <ShellNameTag paneId={p.id} name={p.name} onRename={(n) => renamePane(p.id, n)} where="sidebar" className="pane-row-name" />
+                <span className="pane-row-agent">{id.agent.label}</span>
+              </span>
+              <button
+                className="pane-rename"
+                onClick={(e) => { e.stopPropagation(); setRenaming({ paneId: p.id, where: 'sidebar' }) }}
+                data-sound="focus"
+                title="Rename"
+              >
+                <Icon name="pencil" pixel={1} />
+              </button>
+              {!isActive && act !== 'idle' ? <ActivityBadge activity={act} label={false} /> : (
+                p.status === 'exited'
+                  ? <span className="pane-row-exit">exit {p.exitCode}</span>
+                  : <span className="pane-row-key">{i + 1}</span>
+              )}
             </div>
-            {(renamingId === ws.id || exitingId === 'rename:' + ws.id) && (
-              <div className={exitingId === 'rename:' + ws.id ? 'panel-slide-up' : 'panel-slide-down'} style={{
-                padding: '8px 16px 12px',
-                borderBottom: '1.5px solid rgba(255,255,255,0.025)',
-                background: 'rgba(255,255,255,0.008)'
-              }}>
-                <div style={{
-                  fontFamily: 'var(--font-sans)',
-                  fontSize: 10,
-                  fontWeight: 500,
-                  letterSpacing: '0.08em',
-                  textTransform: 'uppercase',
-                  color: 'var(--dim)',
-                  marginBottom: 8
-                }}>
-                  Rename
-                </div>
-                <input
-                  autoFocus
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && editName.trim()) {
-                      renameWorkspace(ws.id, editName.trim())
-                      closeRenameWithAnimation(ws.id)
-                    }
-                    if (e.key === 'Escape') {
-                      closeRenameWithAnimation(ws.id)
-                    }
-                    e.stopPropagation()
-                  }}
-                  style={{
-                    width: '100%',
-                    padding: '8px 10px',
-                    background: 'rgba(0,0,0,0.25)',
-                    border: '1.5px solid rgba(255,255,255,0.05)',
-                    borderRadius: 6,
-                    fontFamily: 'var(--font-mono)',
-                    fontSize: 12,
-                    color: 'var(--text)',
-                    outline: 'none'
-                  }}
-                  onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--accent-dim)' }}
-                  onBlurCapture={(e) => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.04)' }}
-                />
-              </div>
-            )}
-            {(configuringId === ws.id || exitingId === 'config:' + ws.id) && (
-              <div className={exitingId === 'config:' + ws.id ? 'panel-slide-up' : 'panel-slide-down'} style={{
-                padding: '8px 16px 16px',
-                borderBottom: '1.5px solid rgba(255,255,255,0.025)',
-                background: 'rgba(255,255,255,0.008)'
-              }}>
-                <div style={{
-                  fontFamily: 'var(--font-sans)',
-                  fontSize: 10,
-                  fontWeight: 500,
-                  letterSpacing: '0.08em',
-                  textTransform: 'uppercase',
-                  color: 'var(--dim)',
-                  marginBottom: 8
-                }}>
-                  Agent Setup
-                </div>
-                <AgentConfigurator
-                  value={ws.agentConfig || { agents: [], count: ws.panes.length }}
-                  onLaunch={(config) => {
-                    updateAgentConfig(ws.id, config)
-                    closeConfigWithAnimation(ws.id)
-                  }}
-                />
-              </div>
-            )}
-            </>
           )
         })}
       </div>
     </div>
+  )
+}
+
+const Sidebar: React.FC = () => {
+  const workspaces = useWorkspaceStore((s) => s.workspaces)
+  const activeId = useWorkspaceStore((s) => s.activeWorkspaceId)
+  const goBackToLanding = useWorkspaceStore((s) => s.goBackToLanding)
+  const fontSize = useSettingsStore((s) => s.fontSize)
+  const zoom = useSettingsStore((s) => s.zoom)
+  const resetZoom = useSettingsStore((s) => s.resetZoom)
+  const soundEnabled = useSettingsStore((s) => s.soundEnabled)
+  const toggleSound = useSettingsStore((s) => s.toggleSound)
+  const openModal = useUiStore((s) => s.openModal)
+  const [showKeys, setShowKeys] = useState(false)
+
+  const active = workspaces.find((w) => w.id === activeId)
+
+  return (
+    <aside className="sidebar">
+      <div className="sb-head">
+        <button className="px icon-btn" onClick={() => { goBackToLanding(); playSound('close') }} title="Home (Ctrl+Shift+H)">
+          <Icon name="home" pixel={1.25} />
+        </button>
+        <span className="px-label sb-title">Workspaces</span>
+        <span className="sb-count">{workspaces.length}</span>
+        <button className="px icon-btn sb-new" onClick={() => { openModal({ type: 'loadout', mode: 'create' }) }} title="New workspace">
+          <Icon name="plus" pixel={1.25} />
+        </button>
+      </div>
+
+      <div className="sb-scroll">
+        <div className="ws-list">
+          {workspaces.map((ws) => <WorkspaceCard key={ws.id} ws={ws} active={ws.id === activeId} />)}
+        </div>
+        {active && active.panes.length > 0 && <PaneList ws={active} />}
+        {active?.cwd && (
+          <div className="sb-path" title={active.cwd}>
+            <Icon name="folder" pixel={1} />
+            <span>{prettyPath(active.cwd)}</span>
+          </div>
+        )}
+      </div>
+
+      {showKeys && (
+        <div className="px sb-keys">
+          {SHORTCUT_HINTS.map((h) => (
+            <div key={h.keys} className="sb-key-row">
+              <span>{h.label}</span>
+              <span className="sb-key-combo">{h.keys}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="sb-foot">
+        <button className={`px icon-btn${showKeys ? ' is-on' : ''}`} data-sound="toggle" onClick={() => setShowKeys((v) => !v)} title="Keyboard shortcuts">
+          <Icon name="keyboard" pixel={1.25} />
+        </button>
+        <button className={`px icon-btn${soundEnabled ? ' is-on' : ''}`} data-sound="toggle" onClick={toggleSound} title={soundEnabled ? 'Mute sounds' : 'Unmute sounds'}>
+          <Icon name={soundEnabled ? 'sound' : 'mute'} pixel={1.25} />
+        </button>
+        <button className="px icon-btn" onClick={() => openModal({ type: 'appearance' })} title="Appearance">
+          <Icon name="contrast" pixel={1.25} />
+        </button>
+        <span className="sb-foot-spacer" />
+        <div className="sb-zoom" title="Terminal text size (Ctrl + / Ctrl −)">
+          <button className="px icon-btn" data-sound="toggle" onClick={() => zoom(-1)}>
+            <span className="sb-zoom-a small">A</span>
+          </button>
+          <button className="sb-zoom-value" onClick={resetZoom} title="Reset text size (Ctrl+0)">
+            {fontSize}px{fontSize === FONT_DEFAULT ? '' : ' ·'}
+          </button>
+          <button className="px icon-btn" data-sound="toggle" onClick={() => zoom(1)}>
+            <span className="sb-zoom-a">A</span>
+          </button>
+        </div>
+      </div>
+    </aside>
   )
 }
 

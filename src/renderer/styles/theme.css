@@ -1,26 +1,78 @@
 :root {
-  --bg: #08080c;
-  --panel: #0e0e14;
-  --border: rgba(255, 255, 255, 0.06);
-  --border-hover: rgba(255, 255, 255, 0.12);
-  --text: #e4e4ec;
-  --muted: #6a6a7a;
-  --dim: #383846;
+  /* ---- legacy tokens (the welcome screen depends on these values) ---- */
+  --bg: #07070b;
+  --panel: #0d0d14;
+  --border: rgba(255, 255, 255, 0.07);
+  --border-hover: rgba(255, 255, 255, 0.14);
+  --text: #e6e6ee;
+  --muted: #71718a;
+  --dim: #3c3c4e;
   --accent: #d4a373;
+  --accent-bright: #e8bd8f;
   --accent-dim: rgba(212, 163, 115, 0.35);
   --accent-glow: rgba(212, 163, 115, 0.1);
-  --success: #4cc2a0;
-  --error: #e3567c;
-  --warning: #d4a373;
-  --selection: rgba(212, 163, 115, 0.18);
+  --accent-2: #b483d4;
+  --accent-2-dim: rgba(180, 131, 212, 0.3);
+  --success: #6fd3a6;
+  --error: #ec6a88;
+  --warning: #e2b87a;
+  --selection: rgba(212, 163, 115, 0.22);
 
-  --font-sans: 'JetBrains Mono', 'SF Mono', SFMono-Regular, 'SF Pro Display', -apple-system, monospace;
-  --font-mono: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', monospace;
+  /* ---- surfaces: stacked dark "blocks" ---- */
+  --tint: #d4a373;
+  --grad-a: #f0b97e;
+  --grad-b: #e0785c;
+  --surface-0: color-mix(in srgb, var(--tint) 2%, #0a0a0e);
+  --surface-1: color-mix(in srgb, var(--tint) 3%, #101016);
+  --surface-2: color-mix(in srgb, var(--tint) 4%, #16161e);
+  --surface-3: color-mix(in srgb, var(--tint) 5%, #1d1d27);
+  --surface-4: color-mix(in srgb, var(--tint) 6%, #252531);
+  --slot: color-mix(in srgb, var(--tint) 2%, #08080b);
+  --term-bg: #0b0b10;
 
-  --title-bar-height: 44px;
-  --header-height: 40px;
-  --footer-height: 18px;
-  --pane-gap: 6px;
+  /* ---- text ramp ---- */
+  --t-1: #eeedf5;
+  --t-2: #bdbccc;
+  --t-3: #8b8a9f;
+  --t-4: #5d5c71;
+  --t-5: #3a3947;
+
+  /* ---- pixel bevel ---- */
+  --edge: #020203;
+  --bevel-hi: rgba(255, 255, 255, 0.065);
+  --bevel-lo: rgba(0, 0, 0, 0.55);
+  --inset-hi: rgba(0, 0, 0, 0.6);
+  --inset-lo: rgba(255, 255, 255, 0.055);
+
+  /* ---- brand ---- */
+  --gold: #d4a373;
+  --gold-hi: #ecc493;
+  --gold-lo: #8f6640;
+  --gold-edge: #2e1d0d;
+  --brand-blue: #62b8f2;
+
+  /* ---- type ---- */
+  --font-ui: 'Geist Variable', 'Segoe UI', sans-serif;
+  --font-code: 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
+  --font-px: 'Silkscreen', 'Press Start 2P', monospace;
+  --font-brand: 'Press Start 2P', monospace;
+  --font-sans: var(--font-ui);
+  --font-mono: var(--font-code);
+
+  /* ---- device-snapped pixel units (overwritten from JS at runtime) ---- */
+  --u: 1px;
+  --px1: 1px;
+  --px2: 2px;
+  --px3: 3px;
+  --pf: 10px;
+  --pf-l: 16px;
+
+  /* ---- layout ---- */
+  --title-bar-height: 40px;
+  --header-height: 36px;
+  --footer-height: 22px;
+  --pane-gap: 10px;
+  --sidebar-w: 272px;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -29,11 +81,9 @@
   --space-5: 24px;
   --space-6: 32px;
 
-  --radius-pane: 4px;
-  --radius-modal: 6px;
+  --radius-pane: 0;
+  --radius-modal: 0;
 
-  --shadow-pane: 0 2px 12px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.04);
-  --shadow-pane-active: 0 0 0 1px rgba(212, 163, 115, 0.25), 0 4px 20px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(212, 163, 115, 0.08);
-  --shadow-modal: 0 8px 32px rgba(0, 0, 0, 0.5), 0 1px 4px rgba(0, 0, 0, 0.3);
-  --shadow-hero: 0 12px 48px rgba(0, 0, 0, 0.5), 0 2px 8px rgba(0, 0, 0, 0.3);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --shadow-float: 0 18px 50px rgba(0, 0, 0, 0.55), 0 4px 14px rgba(0, 0, 0, 0.4);
 }

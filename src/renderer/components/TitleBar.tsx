@@ -1,100 +1,77 @@
-import React from 'react'
-import { IconSidebar } from './icons'
-import { playClick, playWindowClose } from '../utils/sound'
+import React, { useEffect, useState } from 'react'
+import { Icon } from './pixel/Sprite'
+import logo from '../assets/logo-96.png'
+import LayoutSwitcher from './LayoutSwitcher'
+import { WorkspaceIcon } from './WorkspaceIcon'
+import { useUiStore } from '../store/uiStore'
+import { useWorkspaceStore } from '../store/workspaceStore'
+import { useSettingsStore } from '../store/settingsStore'
+import { playSound, playWindowClose } from '../utils/sound'
 
-interface TitleBarProps {
-  onToggleSidebar: () => void
-  sidebarVisible: boolean
-  showSidebarToggle?: boolean
-}
-
-const TitleBar: React.FC<TitleBarProps> = ({ onToggleSidebar, sidebarVisible, showSidebarToggle = true }) => {
+const TitleBar: React.FC = () => {
   const isMac = window.dzz?.platform === 'darwin'
+  const view = useWorkspaceStore((s) => s.view)
+  const ws = useWorkspaceStore((s) => s.workspaces.find((w) => w.id === s.activeWorkspaceId))
+  const sidebarVisible = useSettingsStore((s) => s.sidebarVisible)
+  const toggleSidebar = useSettingsStore((s) => s.toggleSidebar)
+  const openModal = useUiStore((s) => s.openModal)
+  const [maximized, setMaximized] = useState(false)
 
-  const handleMinimize = () => window.dzz?.window.minimize()
-  const handleMaximize = () => window.dzz?.window.maximize()
-  const handleClose = () => { window.dzz?.window.close(); playWindowClose() }
+  useEffect(() => {
+    window.dzz?.window.isMaximized().then(setMaximized).catch(() => {})
+    return window.dzz?.window.onMaximized?.(setMaximized)
+  }, [])
+
+  const inWorkspace = view === 'workspace' && !!ws
 
   return (
-    <div className="title-bar">
-      {isMac ? (
-        <div className="title-bar-left">
-          <div className="title-bar-traffic-lights">
-            <button className="title-bar-traffic-light close" onClick={handleClose}>
-              <svg width="8" height="8" viewBox="0 0 8 8" fill="none" stroke="rgba(0,0,0,0.4)" strokeWidth="0.9" strokeLinecap="square">
-                <path d="M2 2l4 4M6 2l-4 4" />
-              </svg>
-            </button>
-            <button className="title-bar-traffic-light minimize" onClick={handleMinimize}>
-              <svg width="8" height="8" viewBox="0 0 8 8" fill="none" stroke="rgba(0,0,0,0.4)" strokeWidth="0.9" strokeLinecap="square">
-                <path d="M1.5 4h5" />
-              </svg>
-            </button>
-            <button className="title-bar-traffic-light maximize" onClick={handleMaximize}>
-              <svg width="8" height="8" viewBox="0 0 8 8" fill="none" stroke="rgba(0,0,0,0.4)" strokeWidth="0.9" strokeLinecap="square">
-                <rect x="1.2" y="1.2" width="5.6" height="5.6" rx="0" />
-              </svg>
-            </button>
-          </div>
-          <span className="title-bar-divider" />
-          <div className="title-bar-brand">
-            <div className="title-bar-app-icon" />
-            <span className="title-bar-app-name">dzzspace</span>
-          </div>
-          {showSidebarToggle && (
-            <button
-              onClick={() => { onToggleSidebar(); playClick() }}
-              className={`title-bar-toggle-btn ${sidebarVisible ? 'active' : ''}`}
-              title="Toggle sidebar"
-            >
-              <IconSidebar size={15} />
-            </button>
-          )}
+    <div className={`title-bar${isMac ? ' is-mac' : ''}`} onDoubleClick={(e) => { if (e.target === e.currentTarget) window.dzz?.window.maximize() }}>
+      <div className="tb-left">
+        <div className="tb-brand">
+          <img className="tb-logo" src={logo} alt="" draggable={false} />
+          <span className="tb-wordmark">dzzspace</span>
         </div>
-      ) : (
-        <div className="title-bar-left">
-          <div className="title-bar-brand" style={{ paddingLeft: 2 }}>
-            <div className="title-bar-app-icon" />
-            <span className="title-bar-app-name">dzzspace</span>
-          </div>
-          {showSidebarToggle && (
-            <button
-              onClick={() => { onToggleSidebar(); playClick() }}
-              className={`title-bar-toggle-btn ${sidebarVisible ? 'active' : ''}`}
-              title="Toggle sidebar"
-            >
-              <IconSidebar size={15} />
-            </button>
-          )}
-        </div>
-      )}
 
-      <div className="title-bar-center" />
+        {inWorkspace && (
+          <>
+            <button
+              className={`px icon-btn tb-sidebar-btn${sidebarVisible ? ' is-on' : ''}`}
+              onClick={() => { toggleSidebar(); playSound('toggle') }}
+              title="Toggle sidebar (Ctrl+Shift+B)"
+            >
+              <Icon name="sidebar" pixel={1.25} />
+            </button>
+            <div className="tb-crumb">
+              <span className="tb-crumb-sep">/</span>
+              <WorkspaceIcon ws={ws!} size="sm" />
+              <span className="tb-crumb-name">{ws!.name}</span>
+              <span className="tb-crumb-meta">{ws!.panes.length} {ws!.panes.length === 1 ? 'pane' : 'panes'}</span>
+            </div>
+          </>
+        )}
+      </div>
 
-      {!isMac ? (
-        <div className="title-bar-right">
-          <div className="title-bar-windows-controls">
-            <button onClick={handleMinimize} title="Minimize">
-              <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square">
-                <path d="M2 6h8" />
-              </svg>
+      <div className="tb-drag" />
+
+      <div className="tb-right">
+        {inWorkspace && <LayoutSwitcher />}
+        <button className="px icon-btn tb-appearance" onClick={() => openModal({ type: 'appearance' })} title="Appearance">
+          <Icon name="contrast" pixel={1.25} />
+        </button>
+        {!isMac && (
+          <div className="tb-winctl">
+            <button onClick={() => window.dzz?.window.minimize()} title="Minimize">
+              <Icon name="winMin" pixel={1} />
             </button>
-            <button onClick={handleMaximize} title="Maximize">
-              <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square">
-                <rect x="1.5" y="1.5" width="9" height="9" rx="0" />
-                <rect x="3.5" y="3.5" width="5" height="5" rx="0" strokeWidth="1" opacity="0.3" />
-              </svg>
+            <button onClick={() => window.dzz?.window.maximize()} title={maximized ? 'Restore' : 'Maximize'}>
+              <Icon name={maximized ? 'winRestore' : 'winMax'} pixel={1} />
             </button>
-            <button className="title-bar-close-btn" onClick={handleClose} title="Close">
-              <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square">
-                <path d="M2 2l8 8M10 2l-8 8" />
-              </svg>
+            <button className="tb-close" onClick={() => { playWindowClose(); window.dzz?.window.close() }} title="Close">
+              <Icon name="winClose" pixel={1} />
             </button>
           </div>
-        </div>
-      ) : (
-        <div className="title-bar-right" />
-      )}
+        )}
+      </div>
     </div>
   )
 }

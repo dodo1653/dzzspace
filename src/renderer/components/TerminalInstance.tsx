@@ -1,371 +1,343 @@
-import React, { useRef, useEffect, useCallback, forwardRef, useImperativeHandle } from 'react'
-import { Terminal } from 'xterm'
-import { FitAddon } from 'xterm-addon-fit'
-import { WebLinksAddon } from 'xterm-addon-web-links'
-import { PremiumRenderer } from '../utils/premiumRenderer'
-import { detectCliProfile, PROFILES } from '../utils/cliProfiles'
-import { useWorkspaceStore } from '../store/workspaceStore'
+import React, { useRef, useEffect, forwardRef, useImperativeHandle } from 'react'
+import { Terminal, ITheme } from '@xterm/xterm'
+import { FitAddon } from '@xterm/addon-fit'
+import { WebglAddon } from '@xterm/addon-webgl'
+import { WebLinksAddon } from '@xterm/addon-web-links'
+import { Unicode11Addon } from '@xterm/addon-unicode11'
+import '@xterm/xterm/css/xterm.css'
+import { matchShortcut } from '../utils/shortcuts'
+import { noteOutput, noteBell } from '../store/activityStore'
+import { clipboardRead, clipboardWrite } from '../utils/clipboard'
+
+// Symbols missing from JetBrains Mono fall back to monochrome Windows fonts, not colour emoji
+export const TERMINAL_FONT = "'JetBrains Mono', 'Cascadia Mono', 'Segoe UI Symbol', Consolas, monospace"
+export const TERMINAL_BG = '#0b0b10'
+
+const BASE_THEME: ITheme = {
+  background: TERMINAL_BG,
+  foreground: '#e4e3ec',
+  cursorAccent: TERMINAL_BG,
+  black: '#1d1d26',
+  red: '#ec6a88',
+  green: '#6fd3a6',
+  yellow: '#e2b87a',
+  blue: '#7d9cf0',
+  magenta: '#c294e0',
+  cyan: '#6cc9d6',
+  white: '#d9d8e2',
+  brightBlack: '#62617a',
+  brightRed: '#f5839c',
+  brightGreen: '#88e2b8',
+  brightYellow: '#f0cc94',
+  brightBlue: '#99b2f7',
+  brightMagenta: '#d4abee',
+  brightCyan: '#8ad8e2',
+  brightWhite: '#f4f3fa'
+}
+
+function themeFor(accent: string): ITheme {
+  return {
+    ...BASE_THEME,
+    cursor: accent,
+    selectionBackground: `${accent}55`,
+    selectionInactiveBackground: `${accent}26`
+  }
+}
+
+// Cell metrics must be measured with the real font, never a fallback,
+// or every column drifts and text overflows the pane edge.
+let fontsReady: Promise<void> | null = null
+function loadFonts(): Promise<void> {
+  if (!fontsReady) {
+    fontsReady = Promise.race([
+      Promise.all(['400', '500', '700'].map((w) => document.fonts.load(`${w} 13px "JetBrains Mono"`))).then(() => {}),
+      new Promise<void>((r) => setTimeout(r, 2500))
+    ])
+  }
+  return fontsReady
+}
 
 interface TerminalInstanceProps {
   paneId: string
-  terminalId: string | null
-  workspaceCwd: string
-  onTerminalReady: (id: string) => void
-  onTerminalData: (data: string) => void
-  onExit: (exitCode: number) => void
-  onCwdChange: (cwd: string) => void
-  onProfileChange?: (profile: string) => void
+  cwd: string
   initCommand?: string
+  fontSize: number
+  accent: string
+  /** sent on Shift+Enter (multi-line input for CLIs that support it) */
+  newlineSeq?: string
+  /** focus the terminal as soon as it is ready */
+  autoFocus?: boolean
+  /** whether the pane is on screen (its workspace is the active one) */
+  visible?: boolean
+  onReady: (ptyId: string) => void
+  onExit: (exitCode: number) => void
+  onCwd: (cwd: string) => void
+  /** a command line was submitted at the shell prompt */
+  onCommand: (line: string, fromShellIntegration: boolean) => void
+  /** the shell drew a fresh prompt (previous command finished) */
+  onPrompt: () => void
+  onFocus: () => void
 }
 
 export interface TerminalHandle {
   write: (data: string) => void
+  focus: () => void
 }
 
-const FONT_FAMILY = "'Iosevka Term Medium', 'JetBrains Mono', Consolas, 'Courier New', monospace"
-
-const TerminalInstance = forwardRef<TerminalHandle, TerminalInstanceProps>(({
-  paneId,
-  terminalId,
-  workspaceCwd,
-  onTerminalReady,
-  onTerminalData,
-  onExit,
-  onCwdChange,
-  onProfileChange,
-  initCommand
-}, ref) => {
+const TerminalInstance = forwardRef<TerminalHandle, TerminalInstanceProps>((props, ref) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const termRef = useRef<Terminal | null>(null)
-  const fitAddonRef = useRef<FitAddon | null>(null)
-  const initializedRef = useRef(false)
-  const mountedRef = useRef(true)
-  const rendererRef = useRef<PremiumRenderer | null>(null)
-  const profileRef = useRef<string>('default')
+  const fitRef = useRef<(() => void) | null>(null)
+  const gpuRef = useRef<((on: boolean) => void) | null>(null)
   const ptyIdRef = useRef<string | null>(null)
   const pendingRef = useRef<string[]>([])
-  const exitedRef = useRef(false)
-
-  const applyProfile = useCallback((name: string, _renderer: PremiumRenderer, term: Terminal) => {
-    const p = PROFILES[name] || PROFILES.default
-    term.options.theme = {
-      ...term.options.theme,
-      cursor: p.accent,
-      selectionBackground: p.selectionBg,
-      selectionInactiveBackground: p.selectionInactiveBg
-    }
-  }, [])
-
-  const initializeTerminal = useCallback(async () => {
-    if (initializedRef.current || !containerRef.current) return
-    initializedRef.current = true
-
-    try {
-    const initialHeight = containerRef.current.clientHeight
-    const dpr = window.devicePixelRatio || 1
-
-    const renderer = new PremiumRenderer()
-    renderer.setFontFamily(FONT_FAMILY)
-    rendererRef.current = renderer
-
-    const profile = renderer.calculateOptimalSize(initialHeight, dpr)
-
-    const term = new Terminal({
-      fontFamily: FONT_FAMILY,
-      fontSize: profile.fontSize,
-      lineHeight: profile.lineHeight,
-      letterSpacing: profile.letterSpacing,
-      fontWeight: '500',
-      fontWeightBold: '700',
-      cursorBlink: false,
-      cursorStyle: 'block',
-      cursorWidth: 2,
-      allowTransparency: true,
-      theme: {
-        background: 'rgba(12,12,18,0.75)',
-        foreground: '#e0e0e8',
-        cursor: '#d4a373',
-        cursorAccent: '#0c0c12',
-        selectionBackground: 'rgba(212,163,115,0.2)',
-        selectionInactiveBackground: 'rgba(212,163,115,0.07)',
-        black: '#18181e',
-        red: '#e3567c',
-        green: '#4cc2a0',
-        yellow: '#d4a373',
-        blue: '#6d8ae8',
-        magenta: '#b483d4',
-        cyan: '#58b9c6',
-        white: '#dadae2',
-        brightBlack: '#2a2a38',
-        brightRed: '#f06a8e',
-        brightGreen: '#5cd4b0',
-        brightYellow: '#e0b080',
-        brightBlue: '#7d9af0',
-        brightMagenta: '#c494dc',
-        brightCyan: '#6cc8d4',
-        brightWhite: '#ececf4'
-      }
-    })
-
-    const fitAddon = new FitAddon()
-    term.loadAddon(fitAddon)
-    term.loadAddon(new WebLinksAddon())
-
-    term.attachCustomKeyEventHandler((e) => {
-      if ((e.ctrlKey || e.metaKey) && (e.key === 'v' || e.key === 'V')) {
-        return false
-      }
-      return true
-    })
-
-    termRef.current = term
-    fitAddonRef.current = fitAddon
-
-    term.open(containerRef.current)
-
-    renderer.isolateMeasurementElements(containerRef.current)
-    renderer.applyCanvasQuality(containerRef.current)
-
-    let id: string | null = terminalId
-    let existing = false
-
-    if (id) {
-      existing = await window.dzz.pty.exists(id)
-    }
-
-    if (!id || !existing) {
-      id = await window.dzz.pty.create({
-        cwd: workspaceCwd || undefined
-      })
-      if (!id) {
-        initializedRef.current = false
-        return
-      }
-      onTerminalReady(id)
-    }
-
-    ptyIdRef.current = id
-
-    const queued = pendingRef.current
-    pendingRef.current = []
-    queued.forEach((q) => {
-      window.dzz.pty.write(id, q).catch((err: Error) => {
-        console.error('Flush write failed:', err)
-      })
-    })
-
-    if (initCommand) {
-      window.dzz.pty.write(id, `${initCommand}\r`).catch((err: Error) => {
-        console.error('Init command write failed:', err)
-      })
-    }
-
-    let cwd = ''
-    if (id) {
-      window.dzz.pty.getCwd(id).then((path) => {
-        if (!mountedRef.current) return
-        cwd = path
-        onCwdChange(path)
-      })
-    }
-
-    const cleanup = window.dzz.pty.onData(id, (data) => {
-      if (!mountedRef.current || !termRef.current) return
-      term.write(data)
-
-      if (rendererRef.current) {
-        const detected = detectCliProfile(data, profileRef.current)
-        if (detected !== profileRef.current) {
-          profileRef.current = detected
-          applyProfile(detected, rendererRef.current, term)
-          if (onProfileChange) onProfileChange(detected)
-        }
-      }
-    })
-
-    const exitCleanup = window.dzz.pty.onExit(id, (exitCode) => {
-      if (!mountedRef.current) return
-      exitedRef.current = true
-      onExit(exitCode)
-    })
-
-    term.onData((data) => {
-      window.dzz.pty.write(id, data)
-    })
-
-    let resizeTimer: ReturnType<typeof setTimeout> | null = null
-    let optimizeTimer: ReturnType<typeof setTimeout> | null = null
-
-    const hasValidDimensions = (): boolean => {
-      const rect = containerRef.current?.getBoundingClientRect()
-      return !!rect && rect.width > 0 && rect.height > 0
-    }
-
-    const doFit = (retries = 0) => {
-      if (!mountedRef.current || retries > 12) return
-      if (!hasValidDimensions()) {
-        requestAnimationFrame(() => doFit(retries + 1))
-        return
-      }
-      requestAnimationFrame(() => {
-        try {
-          fitAddon.fit()
-          const dims = fitAddon.proposeDimensions()
-          if (dims && dims.cols > 0 && dims.rows > 0) {
-            if (!exitedRef.current) {
-              window.dzz.pty.resize(id, dims.cols, dims.rows).catch(() => {})
-            }
-            if (term.rows > 0) term.refresh(0, term.rows - 1)
-          } else {
-            doFit(retries + 1)
-          }
-        } catch {
-          doFit(retries + 1)
-        }
-      })
-    }
-    doFit()
-
-    const debouncedFit = () => {
-      if (!hasValidDimensions()) return
-      try {
-        fitAddon.fit()
-        const dims = fitAddon.proposeDimensions()
-        if (dims && dims.cols > 0 && dims.rows > 0) {
-          if (!exitedRef.current) {
-            window.dzz.pty.resize(id, dims.cols, dims.rows).catch(() => {})
-          }
-          if (term.rows > 0) term.refresh(0, term.rows - 1)
-        }
-      } catch {
-      }
-    }
-
-    const resizeObserver = new ResizeObserver(() => {
-      if (resizeTimer !== null) clearTimeout(resizeTimer)
-      resizeTimer = setTimeout(() => {
-        if (!hasValidDimensions()) return
-        debouncedFit()
-      }, 80)
-    })
-
-    if (containerRef.current) {
-      resizeObserver.observe(containerRef.current)
-    }
-
-    ;(term as any).__cleanup = () => {
-      cleanup()
-      exitCleanup()
-      if (resizeTimer !== null) clearTimeout(resizeTimer)
-      if (optimizeTimer !== null) clearTimeout(optimizeTimer)
-      resizeObserver.disconnect()
-      term.dispose()
-      if (rendererRef.current) {
-        rendererRef.current.destroy()
-        rendererRef.current = null
-      }
-      if (ptyIdRef.current) {
-        window.dzz.pty.destroy(ptyIdRef.current).catch(() => {})
-      }
-      ptyIdRef.current = null
-    }
-    } catch (e) {
-      initializedRef.current = false
-    }
-  }, [paneId, terminalId, onTerminalReady, onExit, onCwdChange, onProfileChange, workspaceCwd, applyProfile, initCommand])
+  const propsRef = useRef(props)
+  propsRef.current = props
 
   useImperativeHandle(ref, () => ({
     write: (data: string) => {
       const id = ptyIdRef.current
-      if (id) {
-        window.dzz.pty.write(id, data).catch((err: Error) => {
-          console.error('Terminal write failed:', err)
-        })
-      } else {
-        pendingRef.current.push(data)
-      }
-    }
+      if (id) window.dzz.pty.write(id, data).catch(() => {})
+      else pendingRef.current.push(data)
+    },
+    focus: () => termRef.current?.focus()
   }), [])
 
   useEffect(() => {
-    mountedRef.current = true
-    initializeTerminal()
+    const container = containerRef.current
+    if (!container) return
+    let disposed = false
+    let exited = false
+    const cleanups: (() => void)[] = []
+    const p = () => propsRef.current
 
-    return () => {
-      mountedRef.current = false
-      if (termRef.current && (termRef.current as any).__cleanup) {
-        (termRef.current as any).__cleanup()
-      }
-      termRef.current = null
-      initializedRef.current = false
-    }
-  }, [])
+    const init = async () => {
+      await loadFonts()
+      if (disposed) return
 
-  const wsSwitchCount = useWorkspaceStore((s) => s.workspaceSwitchCount)
-
-  useEffect(() => {
-    if (!termRef.current || !fitAddonRef.current) return
-    const term = termRef.current
-    const fitAddon = fitAddonRef.current
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        const rect = containerRef.current?.getBoundingClientRect()
-        if (!rect || rect.width === 0 || rect.height === 0) return
-        try {
-          fitAddon.fit()
-          const dims = fitAddon.proposeDimensions()
-          if (dims && dims.cols > 0 && dims.rows > 0) {
-            if (!exitedRef.current && ptyIdRef.current) {
-              window.dzz.pty.resize(ptyIdRef.current, dims.cols, dims.rows).catch(() => {})
-            }
-            term.refresh(0, term.rows - 1)
-          }
-        } catch {}
+      const term = new Terminal({
+        fontFamily: TERMINAL_FONT,
+        fontSize: p().fontSize,
+        lineHeight: 1.2,
+        letterSpacing: 0,
+        fontWeight: '500',
+        fontWeightBold: '700',
+        cursorBlink: false,
+        cursorStyle: 'block',
+        cursorInactiveStyle: 'outline',
+        scrollback: 4000,
+        allowProposedApi: true,
+        allowTransparency: false,
+        rescaleOverlappingGlyphs: true,
+        customGlyphs: true,
+        smoothScrollDuration: 0,
+        fastScrollModifier: 'alt',
+        windowsPty: { backend: 'conpty', buildNumber: window.dzz.osBuild ?? 22621 },
+        theme: themeFor(p().accent)
       })
-    })
-  }, [wsSwitchCount])
+      termRef.current = term
 
-  useEffect(() => {
-    const handleResize = () => {
-      const rect = containerRef.current?.getBoundingClientRect()
-      if (!rect || rect.width === 0 || rect.height === 0) return
-      PremiumRenderer.resetSharedSize()
-      if (fitAddonRef.current && termRef.current && rendererRef.current) {
-        try {
-          const dpr = window.devicePixelRatio || 1
-          const profile = rendererRef.current.calculateOptimalSize(containerRef.current?.clientHeight || 400, dpr)
-          termRef.current.options.fontSize = profile.fontSize
-          termRef.current.options.lineHeight = profile.lineHeight
-          fitAddonRef.current.fit()
-        } catch {
+      const fit = new FitAddon()
+      term.loadAddon(fit)
+      const unicode = new Unicode11Addon()
+      term.loadAddon(unicode)
+      term.unicode.activeVersion = '11'
+      term.loadAddon(new WebLinksAddon((e, uri) => {
+        if (e.ctrlKey || e.metaKey) window.open(uri, '_blank')
+      }))
+
+      term.open(container)
+
+      // GPU rendering only while the pane is on screen: a WebGL context and its
+      // glyph atlas cost real memory, and hidden workspaces don't need them.
+      let webgl: WebglAddon | null = null
+      const setGpu = (on: boolean) => {
+        if (on && !webgl && !disposed) {
+          try {
+            const addon = new WebglAddon()
+            addon.onContextLoss(() => { try { addon.dispose() } catch {} if (webgl === addon) webgl = null })
+            term.loadAddon(addon)
+            webgl = addon
+          } catch {
+            webgl = null
+          }
+        } else if (!on && webgl) {
+          try { webgl.dispose() } catch {}
+          webgl = null
         }
       }
+      gpuRef.current = setGpu
+      setGpu(p().visible !== false)
+      cleanups.push(() => { setGpu(false); gpuRef.current = null })
+
+      // ---- sizing -----------------------------------------------------
+      let lastCols = 0
+      let lastRows = 0
+      const fitNow = () => {
+        if (disposed || container.clientWidth === 0 || container.clientHeight === 0) return
+        try { fit.fit() } catch { return }
+        if (term.cols !== lastCols || term.rows !== lastRows) {
+          lastCols = term.cols
+          lastRows = term.rows
+          const id = ptyIdRef.current
+          if (id && !exited) window.dzz.pty.resize(id, term.cols, term.rows).catch(() => {})
+        }
+      }
+      fitRef.current = fitNow
+      fitNow()
+
+      let resizeTimer: ReturnType<typeof setTimeout> | null = null
+      const ro = new ResizeObserver(() => {
+        if (resizeTimer) clearTimeout(resizeTimer)
+        resizeTimer = setTimeout(fitNow, 60)
+      })
+      ro.observe(container)
+      cleanups.push(() => { ro.disconnect(); if (resizeTimer) clearTimeout(resizeTimer) })
+
+      // ---- keyboard & clipboard ----------------------------------------
+      const copySelection = () => {
+        const text = term.getSelection()
+        if (text) clipboardWrite(text)
+      }
+      term.attachCustomKeyEventHandler((e) => {
+        if (matchShortcut(e)) return false
+        const ctrl = e.ctrlKey || e.metaKey
+        if (ctrl && e.shiftKey && e.code === 'KeyC') {
+          if (e.type === 'keydown') copySelection()
+          e.preventDefault()
+          return false
+        }
+        if (ctrl && !e.shiftKey && !e.altKey && e.code === 'KeyC' && term.hasSelection()) {
+          if (e.type === 'keydown') { copySelection(); term.clearSelection() }
+          e.preventDefault()
+          return false
+        }
+        // let the browser raise a paste event; xterm handles bracketed paste
+        if (ctrl && e.code === 'KeyV') return false
+        const nl = p().newlineSeq
+        if (nl && e.key === 'Enter' && e.shiftKey && !ctrl && !e.altKey) {
+          if (e.type === 'keydown' && ptyIdRef.current) window.dzz.pty.write(ptyIdRef.current, nl).catch(() => {})
+          e.preventDefault()
+          return false
+        }
+        return true
+      })
+
+      const onContextMenu = async (ev: MouseEvent) => {
+        ev.preventDefault()
+        if (term.hasSelection()) {
+          copySelection()
+          term.clearSelection()
+        } else {
+          const text = await clipboardRead()
+          if (text) term.paste(text)
+        }
+      }
+      container.addEventListener('contextmenu', onContextMenu)
+      cleanups.push(() => container.removeEventListener('contextmenu', onContextMenu))
+
+      const textarea = term.textarea
+      const onFocus = () => p().onFocus()
+      textarea?.addEventListener('focus', onFocus)
+      cleanups.push(() => textarea?.removeEventListener('focus', onFocus))
+
+      // ---- shell integration (cwd + command tracking) -------------------
+      let sawIntegration = false
+      term.parser.registerOscHandler(7, (data) => {
+        const m = /^file:\/\/[^/]*\/(.*)$/.exec(data)
+        if (m) {
+          try { p().onCwd(decodeURIComponent(m[1]).replace(/\//g, '\\')) } catch {}
+        }
+        return true
+      })
+      term.parser.registerOscHandler(633, (data) => {
+        if (data === 'A') p().onPrompt()
+        else if (data.startsWith('E;')) { sawIntegration = true; p().onCommand(data.slice(2), true) }
+        return true
+      })
+      term.onBell(() => noteBell(p().paneId))
+
+      // ---- spawn the shell at the measured size -------------------------
+      const id = await window.dzz.pty.create({
+        cwd: p().cwd || undefined,
+        cols: Math.max(2, term.cols),
+        rows: Math.max(2, term.rows)
+      })
+      if (disposed) { window.dzz.pty.destroy(id).catch(() => {}); return }
+      ptyIdRef.current = id
+      lastCols = term.cols
+      lastRows = term.rows
+
+      const offData = await window.dzz.pty.onData(id, (data) => {
+        term.write(data)
+        noteOutput(p().paneId)
+      })
+      const offExit = await window.dzz.pty.onExit(id, (code) => {
+        exited = true
+        p().onExit(code)
+      })
+      cleanups.push(() => { offData(); offExit() })
+      if (disposed) return
+      await window.dzz.pty.startRead(id).catch(() => {})
+      p().onReady(id)
+
+      const queued = pendingRef.current
+      pendingRef.current = []
+      queued.forEach((q) => window.dzz.pty.write(id, q).catch(() => {}))
+      const initCommand = p().initCommand
+      if (initCommand) window.dzz.pty.write(id, `${initCommand}\r`).catch(() => {})
+
+      // Fallback command tracking for shells without PSReadLine integration
+      let line = ''
+      term.onData((data) => {
+        window.dzz.pty.write(id, data).catch(() => {})
+        if (sawIntegration) return
+        if (data === '\r') { if (line.trim()) p().onCommand(line, false); line = ''; return }
+        if (data === '\x7f' || data === '\b') { line = line.slice(0, -1); return }
+        if (data === '\x03' || data.startsWith('\x1b')) { line = ''; return }
+        if (!/[\x00-\x1f]/.test(data)) line += data
+      })
+
+      fitNow()
+      if (p().autoFocus) term.focus()
     }
 
-    let debounceTimer: ReturnType<typeof setTimeout> | null = null
-    const debouncedResize = () => {
-      if (debounceTimer !== null) clearTimeout(debounceTimer)
-      debounceTimer = setTimeout(handleResize, 150)
-    }
+    init().catch((err) => console.error('[terminal] init failed', err))
 
-    window.addEventListener('resize', debouncedResize)
     return () => {
-      window.removeEventListener('resize', debouncedResize)
-      if (debounceTimer !== null) clearTimeout(debounceTimer)
+      disposed = true
+      cleanups.forEach((fn) => { try { fn() } catch {} })
+      fitRef.current = null
+      const term = termRef.current
+      termRef.current = null
+      try { term?.dispose() } catch {}
+      if (ptyIdRef.current) {
+        window.dzz.pty.destroy(ptyIdRef.current).catch(() => {})
+        ptyIdRef.current = null
+      }
     }
   }, [])
 
-  return (
-    <div
-      ref={containerRef}
-      className="terminal"
-      style={{
-        width: '100%',
-        height: '100%',
-        minHeight: 0
-      }}
-    />
-  )
+  // live font-size changes (Ctrl + / Ctrl -)
+  useEffect(() => {
+    const term = termRef.current
+    if (!term || term.options.fontSize === props.fontSize) return
+    term.options.fontSize = props.fontSize
+    fitRef.current?.()
+  }, [props.fontSize])
+
+  useEffect(() => {
+    gpuRef.current?.(props.visible !== false)
+    if (props.visible !== false) requestAnimationFrame(() => fitRef.current?.())
+  }, [props.visible])
+
+  // cursor + selection follow the CLI that is running
+  useEffect(() => {
+    const term = termRef.current
+    if (term) term.options.theme = themeFor(props.accent)
+  }, [props.accent])
+
+  return <div ref={containerRef} className="terminal" />
 })
 
 export default TerminalInstance

@@ -202,7 +202,7 @@
 }
 
 .landing-scroll {
-  max-height: 380px;
+  max-height: min(500px, calc(100vh - 400px));
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: rgba(255,255,255,0.06) transparent;
@@ -233,4 +233,110 @@
     animation-delay: 0s !important;
     transition-duration: 0s !important;
   }
+}
+
+/* ============ Ambient workspace background ============ */
+
+@keyframes orb-drift-1 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(4vw, 3vh, 0) scale(1.08); }
+}
+
+@keyframes orb-drift-2 {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-5vw, -3vh, 0) scale(1.06); }
+}
+
+.ambient-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(100px);
+  opacity: 0.05;
+  will-change: transform;
+}
+
+.ambient-orb-1 {
+  width: 46vw;
+  height: 46vw;
+  top: -18%;
+  right: -10%;
+  background: radial-gradient(circle at 40% 40%, rgba(212, 163, 115, 0.9), rgba(212, 163, 115, 0.2) 45%, transparent 70%);
+  animation: orb-drift-1 60s ease-in-out infinite;
+}
+
+.ambient-orb-2 {
+  width: 40vw;
+  height: 40vw;
+  bottom: -16%;
+  left: -8%;
+  background: radial-gradient(circle at 60% 50%, rgba(98, 184, 242, 0.8), rgba(98, 184, 242, 0.15) 50%, transparent 72%);
+  animation: orb-drift-2 72s ease-in-out infinite;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes blink-step {
+  0% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+/* ============ Premium micro-interactions ============ */
+
+@keyframes pane-entrance-premium {
+  from {
+    opacity: 0;
+    transform: scale(0.965) translateY(10px);
+    filter: brightness(1.4);
+  }
+  60% {
+    filter: brightness(1);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: brightness(1);
+  }
+}
+
+@keyframes status-glow {
+  0%, 100% {
+    box-shadow: 0 0 4px currentColor;
+    opacity: 1;
+  }
+  50% {
+    box-shadow: 0 0 8px currentColor;
+    opacity: 0.75;
+  }
+}
+
+@keyframes fade-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes border-breathe {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+.pane-entrance {
+  animation: pane-entrance-premium 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.status-dot-live {
+  animation: status-glow 2.2s ease-in-out infinite;
 }

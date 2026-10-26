@@ -1,13 +1,30 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, clipboard } from 'electron'
+import { release, homedir } from 'os'
 
 contextBridge.exposeInMainWorld('dzz', {
   platform: process.platform,
+  osBuild: Number(release().split('.')[2]) || undefined,
+  homeDir: homedir(),
+
+  clipboard: {
+    readText: () => clipboard.readText(),
+    writeText: (text: string) => clipboard.writeText(text)
+  },
+
+  cli: {
+    detect: (commands: string[]) => ipcRenderer.invoke('cli:detect', commands)
+  },
 
   window: {
     minimize: () => ipcRenderer.send('window:minimize'),
     maximize: () => ipcRenderer.send('window:maximize'),
     close: () => ipcRenderer.send('window:close'),
-    isMaximized: () => ipcRenderer.invoke('window:isMaximized')
+    isMaximized: () => ipcRenderer.invoke('window:isMaximized'),
+    onMaximized: (callback: (maximized: boolean) => void) => {
+      const listener = (_event: unknown, value: boolean) => callback(value)
+      ipcRenderer.on('window:maximized', listener)
+      return () => ipcRenderer.removeListener('window:maximized', listener)
+    }
   },
 
   dialog: {
@@ -15,7 +32,8 @@ contextBridge.exposeInMainWorld('dzz', {
   },
 
   pty: {
-    create: (options: { cwd?: string }) => ipcRenderer.invoke('pty:create', options),
+    create: (options: { cwd?: string; cols?: number; rows?: number }) => ipcRenderer.invoke('pty:create', options),
+    startRead: () => Promise.resolve(),
     write: (id: string, data: string) => ipcRenderer.invoke('pty:write', id, data),
     resize: (id: string, cols: number, rows: number) => ipcRenderer.invoke('pty:resize', id, cols, rows),
     destroy: (id: string) => ipcRenderer.invoke('pty:destroy', id),

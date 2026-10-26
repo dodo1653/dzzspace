@@ -1,0 +1,485 @@
+/* =====================================================================
+   Polish layer: premium type, theme gradients, workspace tiles and the
+   appearance panel. Everything colour-related reads the theme variables
+   (--gold*, --grad-a / --grad-b, --tint) so switching themes is instant.
+   ===================================================================== */
+
+/* ---------------- type ---------------- */
+
+body {
+  font-weight: 450;
+  letter-spacing: -0.006em;
+}
+
+.pane-name,
+.ws-name,
+.pane-row-name,
+.agent-card-name,
+.tb-crumb-name,
+.ap-theme-name {
+  font-weight: 650;
+  letter-spacing: -0.012em;
+}
+
+.pane-name,
+.ws-name {
+  font-size: 13px;
+}
+
+.modal-title {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.btn {
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+
+/* anything that is a path, a command or a number stays monospace */
+.pane-footer,
+.ws-meta,
+.sb-path,
+.field-path,
+.custom-cmd input,
+.custom-cmd-prompt,
+.pane-row-key,
+.kbd,
+.hotbar-num,
+.sb-zoom-value,
+.sb-count,
+.tb-crumb-meta,
+.loadout-summary,
+.ap-size-value {
+  font-family: var(--font-mono);
+}
+
+/* ---------------- gradients ---------------- */
+
+.title-bar {
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--grad-a) 14%, #0e0e14) 0%,
+    #0b0b10 36%,
+    #0b0b10 64%,
+    color-mix(in srgb, var(--grad-b) 8%, #0b0b10) 100%);
+}
+
+.title-bar::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--px1);
+  background: linear-gradient(90deg,
+    transparent 4%,
+    color-mix(in srgb, var(--grad-a) 55%, transparent) 30%,
+    color-mix(in srgb, var(--grad-b) 55%, transparent) 70%,
+    transparent 96%);
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.sidebar {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--grad-a) 11%, #0e0e13) 0%,
+    #0b0b10 32%,
+    #0a0a0e 72%,
+    color-mix(in srgb, var(--grad-b) 9%, #0a0a0e) 100%);
+}
+
+.sb-new {
+  color: var(--grad-a);
+}
+
+.ws-card.is-active {
+  background: linear-gradient(100deg,
+    color-mix(in srgb, var(--grad-a) 18%, var(--surface-2)) 0%,
+    color-mix(in srgb, var(--grad-b) 7%, var(--surface-2)) 85%);
+}
+
+.ws-card.is-active::before {
+  background: linear-gradient(180deg, var(--grad-a), var(--grad-b));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--grad-a) 50%, transparent);
+}
+
+.btn-primary,
+.btn-primary:hover {
+  background:
+    radial-gradient(ellipse at 30% -20%, rgba(255, 255, 255, 0.28), transparent 60%),
+    linear-gradient(135deg, var(--grad-a), var(--grad-b));
+  color: #1b1109;
+}
+
+.btn-primary:hover {
+  filter: brightness(1.07) saturate(1.05);
+}
+
+.btn-primary:disabled {
+  background: var(--surface-3);
+  color: var(--t-4);
+  filter: none;
+}
+
+.hotbar-slot.sel {
+  --fc: var(--grad-a);
+  --glow: 0 0 18px -3px color-mix(in srgb, var(--grad-a) 55%, transparent);
+}
+
+.modal {
+  background: linear-gradient(165deg,
+    color-mix(in srgb, var(--grad-a) 8%, #15151c) 0%,
+    #101016 42%,
+    color-mix(in srgb, var(--grad-b) 6%, #0f0f15) 100%);
+}
+
+.modal-kicker {
+  background: linear-gradient(90deg, var(--grad-a), var(--grad-b));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* static gradient mesh behind the panes (no animation, no blur filters) */
+.ambient-mesh {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 55% at 94% -10%, color-mix(in srgb, var(--grad-a) 16%, transparent), transparent 70%),
+    radial-gradient(ellipse 55% 50% at 4% 110%, color-mix(in srgb, var(--grad-b) 13%, transparent), transparent 70%);
+}
+
+/* ---------------- workspace tiles ---------------- */
+
+.ws-icon {
+  --h: 28;
+  --edge-c: rgba(0, 0, 0, 0.6);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  color: #fff;
+  background:
+    radial-gradient(ellipse at 28% 8%, rgba(255, 255, 255, 0.3), transparent 58%),
+    linear-gradient(145deg, hsl(var(--h) 80% 66%), hsl(calc(var(--h) + 34) 68% 43%));
+  box-shadow:
+    0 calc(-1 * var(--px1)) 0 0 var(--edge-c),
+    0 var(--px1) 0 0 var(--edge-c),
+    calc(-1 * var(--px1)) 0 0 0 var(--edge-c),
+    var(--px1) 0 0 0 var(--edge-c),
+    inset 0 var(--px1) 0 rgba(255, 255, 255, 0.38),
+    inset 0 calc(-2 * var(--px1)) 0 rgba(0, 0, 0, 0.22),
+    0 6px 14px -6px hsl(var(--h) 80% 45% / 0.75);
+  transition: transform 0.12s ease, filter 0.15s ease;
+}
+
+.ws-icon svg {
+  filter: drop-shadow(0 var(--px1) 0 rgba(0, 0, 0, 0.35));
+}
+
+.ws-icon-sm {
+  width: 20px;
+  height: 20px;
+}
+
+.ws-icon.is-clickable {
+  cursor: pointer;
+}
+
+.ws-icon.is-clickable:hover {
+  transform: translateY(calc(-1 * var(--px1)));
+  filter: brightness(1.08);
+}
+
+.ws-card:not(.is-active):not(:hover) .ws-icon {
+  filter: saturate(0.7) brightness(0.85);
+}
+
+.tb-crumb {
+  align-items: center;
+}
+
+.ws-picker {
+  --fc: #000;
+  --glow: var(--shadow-float);
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 8px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  cursor: default;
+  background: linear-gradient(165deg, #18181f, #111117);
+  animation: fade-slide-up 0.16s var(--ease-out);
+}
+
+.ws-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 28px);
+  gap: 5px;
+}
+
+.ws-picker-emblem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  color: var(--t-3);
+  background: var(--surface-2);
+  box-shadow: 0 0 0 var(--px1) #000;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.ws-picker-emblem:hover {
+  color: var(--t-1);
+  background: var(--surface-4);
+}
+
+.ws-picker-emblem.on {
+  color: #fff;
+  background: linear-gradient(145deg, hsl(var(--h) 80% 62%), hsl(calc(var(--h) + 34) 68% 42%));
+}
+
+.ws-picker-hues {
+  display: flex;
+  gap: 7px;
+  padding: 0 1px;
+}
+
+.ws-picker-hue {
+  width: 22px;
+  height: 22px;
+  background: linear-gradient(145deg, hsl(var(--h) 80% 66%), hsl(calc(var(--h) + 34) 68% 43%));
+  box-shadow: 0 0 0 var(--px1) #000;
+}
+
+.ws-picker-hue.on {
+  outline: var(--px2) solid var(--t-1);
+  outline-offset: var(--px1);
+}
+
+/* ---------------- rename affordance ---------------- */
+
+.pane-rename {
+  margin: 0 -4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  color: var(--t-4);
+  opacity: 0;
+  transition: opacity 0.12s ease, color 0.12s ease;
+}
+
+.pane-header:hover .pane-rename,
+.pane-row:hover .pane-rename,
+.pane-rename:focus-visible {
+  opacity: 1;
+}
+
+.pane-rename:hover {
+  color: var(--t-1);
+}
+
+.pane-row {
+  cursor: pointer;
+}
+
+.pane-row .pane-name-edit {
+  height: 20px;
+}
+
+.pane-row .pane-name-edit input {
+  font-size: 12px;
+}
+
+/* ---------------- appearance panel ---------------- */
+
+.modal.appearance {
+  width: min(640px, 100%);
+}
+
+.ap-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ap-section > .px-label {
+  color: var(--t-3);
+}
+
+.ap-themes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: var(--px2);
+}
+
+.ap-theme {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 8px 8px 10px;
+  text-align: left;
+  background: var(--surface-2);
+  transition: background 0.12s ease, transform 0.08s ease;
+}
+
+.ap-theme:hover {
+  background: var(--surface-3);
+}
+
+.ap-theme:active {
+  transform: translateY(var(--px1));
+}
+
+.ap-theme.on {
+  --fc: var(--sc);
+  --glow: 0 0 20px -6px var(--sc);
+}
+
+.ap-theme-swatch {
+  align-self: stretch;
+  width: 100%;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #1a1208;
+  background:
+    radial-gradient(ellipse at 22% 0%, rgba(255, 255, 255, 0.3), transparent 60%),
+    linear-gradient(135deg, var(--sa), var(--sb));
+  box-shadow:
+    inset 0 var(--px1) 0 rgba(255, 255, 255, 0.35),
+    inset 0 calc(-2 * var(--px1)) 0 rgba(0, 0, 0, 0.2);
+}
+
+.ap-theme-name {
+  font-size: 12px;
+  color: var(--t-1);
+}
+
+.ap-fonts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  padding: var(--px2);
+}
+
+.ap-font {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 11px 12px;
+  text-align: left;
+  background: var(--surface-2);
+  transition: background 0.12s ease;
+}
+
+.ap-font:hover {
+  background: var(--surface-3);
+}
+
+.ap-font.on {
+  --fc: var(--gold);
+  background: color-mix(in srgb, var(--gold) 9%, var(--surface-2));
+}
+
+.ap-font-sample {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--t-1);
+}
+
+.ap-font-name {
+  font-size: 11px;
+  color: var(--t-3);
+  white-space: nowrap;
+}
+
+.ap-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 28px;
+}
+
+.ap-grow {
+  flex: 1;
+}
+
+.ap-size .seg-btn {
+  min-width: 30px;
+  height: 26px;
+  font-size: 15px;
+}
+
+.ap-size .seg-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.ap-size-value {
+  min-width: 52px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--t-1);
+}
+
+.ap-sound {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 30px;
+}
+
+.ap-sound-toggle {
+  --fc: #000;
+  --fw: var(--px1);
+  height: 30px;
+  padding: 0 12px;
+  background: var(--surface-3);
+  color: var(--t-3);
+}
+
+.ap-sound-toggle.on {
+  color: var(--gold);
+}
+
+.ap-range {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  height: 8px;
+  cursor: pointer;
+  background:
+    linear-gradient(90deg, var(--grad-a), var(--grad-b)) 0 / var(--fill) 100% no-repeat,
+    var(--slot);
+  box-shadow: 0 0 0 var(--px1) #000, inset 0 var(--px1) 0 rgba(0, 0, 0, 0.5);
+}
+
+.ap-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 20px;
+  background: var(--t-1);
+  box-shadow: 0 0 0 var(--px1) #000, inset 0 calc(-2 * var(--px1)) 0 rgba(0, 0, 0, 0.25);
+}
+
+.ap-range:disabled {
+  opacity: 0.35;
+  cursor: default;
+}

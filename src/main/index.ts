@@ -1,8 +1,11 @@
-import { app, BrowserWindow, ipcMain, dialog } from 'electron'
+import { app, BrowserWindow, ipcMain, dialog, Menu, shell } from 'electron'
 import { join } from 'path'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import { autoUpdater } from 'electron-updater'
-import { registerPtyHandlers } from './pty'
+import { registerPtyHandlers, killAllPtys } from './pty'
+
+// Isolated profile for side-by-side testing (e.g. DZZ_USER_DATA=C:\tmp\dzz-test)
+if (process.env.DZZ_USER_DATA) app.setPath('userData', process.env.DZZ_USER_DATA)
 
 let storePath: string | null = null
 
@@ -75,10 +78,11 @@ function createWindow() {
     minWidth: 900,
     minHeight: 600,
     frame: false,
-    backgroundColor: '#0a0a0f',
+    backgroundColor: '#08080b',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       contextIsolation: true,
+      spellcheck: false,
       nodeIntegration: false,
       sandbox: false
     }
@@ -89,6 +93,19 @@ function createWindow() {
   } else {
     mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
   }
+
+  // Terminal links open in the real browser, never inside the app
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:\/\//i.test(url)) shell.openExternal(url)
+    return { action: 'deny' }
+  })
+
+  if (process.env.DZZ_DEBUG) {
+    mainWindow.webContents.on('console-message', (_e, _level, message) => console.log('[renderer]', message))
+  }
+
+  mainWindow.on('maximize', () => mainWindow?.webContents.send('window:maximized', true))
+  mainWindow.on('unmaximize', () => mainWindow?.webContents.send('window:maximized', false))
 
   mainWindow.on('closed', () => {
     mainWindow = null
@@ -102,6 +119,9 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  // The default menu binds Ctrl+W (close), Ctrl+R (reload), Ctrl+M (minimize)…
+  // which would fire while typing in a terminal. A terminal app must not steal them.
+  if (process.platform !== 'darwin') Menu.setApplicationMenu(null)
   registerPtyHandlers()
   createWindow()
   setupAutoUpdater()
@@ -112,6 +132,8 @@ app.whenReady().then(() => {
     }
   })
 })
+
+app.on('before-quit', () => killAllPtys())
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {

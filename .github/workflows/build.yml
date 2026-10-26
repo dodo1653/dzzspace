@@ -10,9 +10,14 @@ permissions:
 env:
   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+# Asset names must match the URLs electron-builder writes into latest*.yml,
+# otherwise the in-app auto-updater cannot find the download.
 jobs:
   build-windows:
     runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,8 +25,12 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npx --yes electron-vite build
-      - run: npx --yes electron-builder --win --config.win.target=nsis
-      - run: gh release upload ${{ github.ref_name }} "./dist_electron/dzzspace Setup 2.0.0.exe#dzzspace-Setup-2.0.0.exe" "./dist_electron/dzzspace Setup 2.0.0.exe.blockmap" "./dist_electron/latest.yml"
+      - run: npx --yes electron-builder --win --config.win.target=nsis --publish never
+      - run: |
+          V=$(node -p "require('./package.json').version")
+          cp "dist_electron/dzzspace Setup $V.exe" "dzzspace-Setup-$V.exe"
+          cp "dist_electron/dzzspace Setup $V.exe.blockmap" "dzzspace-Setup-$V.exe.blockmap"
+          gh release upload ${{ github.ref_name }} "dzzspace-Setup-$V.exe" "dzzspace-Setup-$V.exe.blockmap" dist_electron/latest.yml --clobber
 
   build-macos:
     runs-on: macos-latest
@@ -32,8 +41,10 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npx electron-vite build
-      - run: npx electron-builder --mac --config.mac.target=zip
-      - run: gh release upload ${{ github.ref_name }} "./dist_electron/dzzspace-2.0.0-mac.zip#dzzspace-darwin-x64.zip" "./dist_electron/latest-mac.yml"
+      - run: npx electron-builder --mac --config.mac.target=zip --publish never
+      - run: |
+          V=$(node -p "require('./package.json').version")
+          gh release upload ${{ github.ref_name }} "dist_electron/dzzspace-$V-mac.zip" dist_electron/latest-mac.yml --clobber
 
   build-linux:
     runs-on: ubuntu-latest
@@ -44,5 +55,7 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npx electron-vite build
-      - run: npx electron-builder --linux --config.linux.target=AppImage
-      - run: gh release upload ${{ github.ref_name }} "./dist_electron/dzzspace-2.0.0.AppImage#dzzspace-linux-x64.AppImage" "./dist_electron/latest-linux.yml"
+      - run: npx electron-builder --linux --config.linux.target=AppImage --publish never
+      - run: |
+          V=$(node -p "require('./package.json').version")
+          gh release upload ${{ github.ref_name }} "dist_electron/dzzspace-$V.AppImage" dist_electron/latest-linux.yml --clobber
