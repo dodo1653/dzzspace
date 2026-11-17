@@ -1,6 +1,6 @@
 {
   "name": "dzzspace",
-  "version": "2.1.0",
+  "version": "2.5.0",
   "description": "Premium multi-terminal desktop workspace — grid-based PowerShell terminals with ultra-aesthetic UI.",
   "main": "./out/main/index.js",
   "scripts": {
@@ -47,6 +47,10 @@
       "!node_modules/**/*.ts",
       "!node_modules/**/*.tsbuildinfo"
     ],
+    "compression": "maximum",
+    "electronLanguages": [
+      "en-US"
+    ],
     "asarUnpack": [
       "node_modules/@lydell/node-pty/**"
     ],
@@ -81,6 +85,7 @@
     }
   },
   "devDependencies": {
+    "@fontsource/tiny5": "^5.3.0",
     "@electron-forge/cli": "^7.4.0",
     "@electron-forge/maker-squirrel": "^7.4.0",
     "@electron-forge/maker-zip": "^7.4.0",

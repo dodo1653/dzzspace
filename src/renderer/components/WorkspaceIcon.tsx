@@ -1,17 +1,40 @@
 import React, { useEffect, useRef } from 'react'
-import { Icon } from './pixel/Sprite'
-import { hashString } from './pixel/engine'
+import { Sprite } from './pixel/Sprite'
+import { hashString, hexToRgb, hslToHex } from './pixel/engine'
+import { EMBLEM_SPRITES, EMBLEMS, LEGACY_EMBLEMS } from './pixel/emblems'
 import { Workspace } from '../types'
 import { useWorkspaceStore } from '../store/workspaceStore'
 import { playSound } from '../utils/sound'
 
-export const EMBLEMS = ['terminal', 'diamond', 'star', 'flame', 'leaf', 'bolt', 'crown', 'moon', 'chest', 'flask', 'rocket', 'heart']
+export { EMBLEMS }
+/** the workspace colour: the hue the emblem is toned in */
 export const HUES = [28, 8, 340, 285, 238, 196, 156, 96]
+
+// Emblems keep their own light and shade but lose their candy colours: every
+// palette entry is re-toned to the workspace hue at low saturation, so a
+// sidebar of them reads as one quiet set of engraved tokens.
+const toneCache = new Map<string, Record<string, string>>()
+function tonePalette(name: string, hue: number, sat: number): Record<string, string> {
+  const key = `${name}|${hue}|${sat}`
+  let pal = toneCache.get(key)
+  if (!pal) {
+    pal = {}
+    for (const [k, hex] of Object.entries(EMBLEM_SPRITES[name].pal)) {
+      const [r, g, b] = hexToRgb(hex)
+      const l = (0.299 * r + 0.587 * g + 0.114 * b) / 255
+      pal[k] = hslToHex(hue, sat, 16 + Math.pow(l, 0.85) * 66)
+    }
+    toneCache.set(key, pal)
+  }
+  return pal
+}
 
 export function workspaceLook(ws: Pick<Workspace, 'id' | 'icon' | 'hue'>): { icon: string; hue: number } {
   const h = hashString(ws.id)
   return {
-    icon: ws.icon && EMBLEMS.includes(ws.icon) ? ws.icon : EMBLEMS[h % EMBLEMS.length],
+    icon: ws.icon && EMBLEMS.includes(ws.icon)
+      ? ws.icon
+      : (ws.icon && LEGACY_EMBLEMS[ws.icon]) || EMBLEMS[h % EMBLEMS.length],
     hue: typeof ws.hue === 'number' ? ws.hue : HUES[(h >>> 5) % HUES.length]
   }
 }
@@ -23,7 +46,11 @@ interface WorkspaceIconProps {
   title?: string
 }
 
-/** Gradient tile with a crisp pixel emblem. */
+const Emblem: React.FC<{ name: string; hue: number; pixel: number; sat?: number }> = ({ name, hue, pixel, sat = 22 }) => (
+  <Sprite def={EMBLEM_SPRITES[name]} cacheKey={`emblem:${name}`} palette={tonePalette(name, hue, sat)} pixel={pixel} />
+)
+
+/** A flat dark slot holding the workspace's emblem, toned in its colour. */
 export const WorkspaceIcon: React.FC<WorkspaceIconProps> = ({ ws, size = 'md', onClick, title }) => {
   const { icon, hue } = workspaceLook(ws)
   return (
@@ -35,7 +62,7 @@ export const WorkspaceIcon: React.FC<WorkspaceIconProps> = ({ ws, size = 'md', o
       data-sound={onClick ? 'none' : undefined}
       title={title}
     >
-      <Icon name={icon} pixel={size === 'sm' ? 1 : 1.25} />
+      <Emblem name={icon} hue={hue} pixel={size === 'sm' ? 1 : 1.25} />
     </span>
   )
 }
@@ -66,7 +93,7 @@ export const WorkspaceIconPicker: React.FC<{ ws: Workspace; onClose: () => void 
             data-sound="none"
             title={name}
           >
-            <Icon name={name} pixel={1.25} />
+            <Emblem name={name} hue={hue} pixel={1.25} />
           </button>
         ))}
       </div>

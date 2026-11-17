@@ -1,0 +1,986 @@
+/* =====================================================================
+   Refine layer (2026-11 redesign). The pixel identity stays (notched
+   frames, pixel labels, mascots, sprite icons) but quieter: hairline
+   frames instead of black bevelled blocks, flat smoked surfaces instead
+   of gradient washes, and the accent only where focus is. The live scene
+   behind everything carries the mood.
+   ===================================================================== */
+
+:root {
+  --glass: 0.6;
+  --hair: rgba(255, 255, 255, 0.07);
+  --hair-hi: rgba(255, 255, 255, 0.13);
+  --smoke: 9 9 13;
+  --chrome: rgb(var(--smoke) / 0.9);
+
+  /* frames: hairline, the stepped corner kept */
+  --edge: var(--hair);
+  --bevel-hi: rgba(255, 255, 255, 0.025);
+  --bevel-lo: rgba(0, 0, 0, 0.2);
+  --inset-hi: rgba(0, 0, 0, 0.35);
+  --inset-lo: rgba(255, 255, 255, 0.03);
+  --slot: rgb(5 5 8 / 0.7);
+}
+
+/* ---------------- scene ---------------- */
+
+.scene-backdrop {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  animation: scene-in 1.2s var(--ease-out);
+}
+
+@keyframes scene-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.workspace-view {
+  z-index: 1;
+}
+
+.grid-shell {
+  background: transparent;
+}
+
+.grid-shell.is-quiet {
+  background: #09090c;
+}
+
+/* ---------------- title bar ---------------- */
+
+.title-bar {
+  background: var(--chrome);
+  box-shadow: inset 0 calc(-1 * var(--px1)) 0 var(--hair);
+}
+
+.title-bar::after {
+  display: none;
+}
+
+.tb-crumb-sep {
+  color: var(--t-5);
+}
+
+/* ---------------- sidebar ---------------- */
+
+.sidebar {
+  background: rgb(var(--smoke) / 0.8);
+  box-shadow: inset calc(-1 * var(--px1)) 0 0 var(--hair);
+}
+
+.sb-head {
+  box-shadow: inset 0 calc(-1 * var(--px1)) 0 var(--hair);
+}
+
+.sb-foot {
+  box-shadow: inset 0 var(--px1) 0 var(--hair);
+}
+
+.sb-title,
+.sb-section-head .px-label {
+  color: var(--t-4);
+}
+
+.sb-count {
+  color: var(--t-4);
+  background: transparent;
+  box-shadow: 0 0 0 var(--px1) var(--hair);
+}
+
+.sb-new {
+  color: var(--t-2);
+}
+
+.ws-card:hover {
+  --fc: transparent;
+  --hi: transparent;
+  --lo: transparent;
+  background: rgb(255 255 255 / 0.025);
+}
+
+.ws-card.is-active {
+  --fc: transparent;
+  --hi: transparent;
+  --lo: transparent;
+  background: rgb(255 255 255 / 0.045);
+}
+
+.ws-card.is-active::before {
+  top: 10px;
+  bottom: 10px;
+  width: var(--px2);
+  background: var(--t-2);
+  box-shadow: none;
+}
+
+.ws-actions,
+.ws-card.is-active .ws-actions {
+  background: linear-gradient(90deg, transparent, #111116 18px);
+}
+
+.pane-row:hover {
+  background: rgb(255 255 255 / 0.025);
+}
+
+.pane-row.is-active {
+  background: rgb(255 255 255 / 0.04);
+}
+
+.pane-row-agent {
+  color: var(--t-4);
+}
+
+.sb-keys {
+  background: rgb(var(--smoke) / 0.94);
+}
+
+/* workspace tiles: a flat dark slot holding the emblem, toned in the
+   workspace colour (see WorkspaceIcon). No glow, no hover lighting. */
+.ws-icon {
+  width: 32px;
+  height: 32px;
+  color: inherit;
+  background: hsl(var(--h) 10% 9%);
+  box-shadow:
+    0 calc(-1 * var(--px1)) 0 0 var(--hair),
+    0 var(--px1) 0 0 var(--hair),
+    calc(-1 * var(--px1)) 0 0 0 var(--hair),
+    var(--px1) 0 0 0 var(--hair);
+  transition: none;
+}
+
+.ws-icon svg {
+  filter: none;
+}
+
+.ws-icon-sm {
+  width: 22px;
+  height: 22px;
+}
+
+.ws-icon.is-clickable:hover {
+  transform: none;
+  filter: none;
+}
+
+.ws-card:not(.is-active):not(:hover) .ws-icon {
+  filter: none;
+}
+
+.ws-card:not(.is-active) .ws-icon svg {
+  opacity: 0.72;
+}
+
+.ws-picker {
+  --fc: var(--hair-hi);
+  background: rgb(var(--smoke) / 0.97);
+  padding: 12px;
+  gap: 12px;
+}
+
+.ws-picker-grid {
+  grid-template-columns: repeat(6, 34px);
+  gap: 4px;
+}
+
+.ws-picker-emblem,
+.ws-picker-emblem:hover {
+  width: 34px;
+  height: 34px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.ws-picker-emblem svg {
+  opacity: 0.6;
+}
+
+.ws-picker-emblem:hover svg,
+.ws-picker-emblem.on svg {
+  opacity: 1;
+}
+
+.ws-picker-emblem.on {
+  background: rgb(255 255 255 / 0.05);
+  box-shadow: 0 0 0 var(--px1) var(--hair-hi);
+}
+
+.ws-picker-hues {
+  gap: 8px;
+  padding: 0 2px;
+}
+
+.ws-picker-hue {
+  width: 14px;
+  height: 14px;
+  background: hsl(var(--h) 22% 52%);
+  box-shadow: none;
+}
+
+.ws-picker-hue.on {
+  outline: var(--px1) solid var(--t-2);
+  outline-offset: var(--px2);
+}
+
+/* workspace activity seen from the sidebar */
+.ws-activity {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.ws-activity .activity {
+  height: 16px;
+  padding: 0 5px;
+}
+
+.ws-activity .activity-busy {
+  color: hsl(var(--h, 30) 70% 68%);
+  padding: 0;
+}
+
+/* section heads: pixel label, hairline rule, action */
+.sb-section-head {
+  gap: 10px;
+}
+
+.sb-rule {
+  flex: 1;
+  height: var(--px1);
+  background: linear-gradient(90deg, var(--hair-hi), transparent);
+}
+
+.ws-list {
+  gap: 4px;
+}
+
+.ws-card {
+  padding: 8px 10px 8px 12px;
+  gap: 12px;
+}
+
+.ws-name {
+  font-size: 13px;
+}
+
+.ws-meta {
+  font-size: 10px;
+  letter-spacing: 0.01em;
+}
+
+.pane-row {
+  padding: 7px 8px 7px 12px;
+}
+
+.pane-row-name {
+  font-size: 12.5px;
+}
+
+.pane-row-agent {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.01em;
+}
+
+.sb-path {
+  margin-top: 16px;
+  padding: 10px 4px 0;
+  box-shadow: inset 0 var(--px1) 0 var(--hair);
+}
+
+.sb-foot .icon-btn {
+  color: var(--t-4);
+}
+
+.sb-foot .icon-btn:hover,
+.sb-foot .icon-btn.is-on {
+  color: var(--t-1);
+}
+
+.sb-zoom-value {
+  color: var(--t-4);
+}
+
+/* ---------------- landing ---------------- */
+
+.landing {
+  position: absolute;
+  top: var(--title-bar-height);
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* a soft pool of dark so the title and card read over the scene */
+.landing::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 42% 58% at 50% 50%, rgb(4 4 7 / 0.62), transparent 78%);
+}
+
+.landing-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 26px;
+  width: 560px;
+  max-width: calc(100% - 32px);
+}
+
+.landing-head {
+  text-align: center;
+}
+
+.landing-logo {
+  width: 88px;
+  height: 88px;
+  margin: 0 auto 22px;
+}
+
+.landing-logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 18px;
+  box-shadow: 0 16px 44px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.landing-sub {
+  font-family: var(--font-px);
+  font-size: var(--pf);
+  line-height: 1;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--t-4);
+}
+
+.landing-card {
+  --fc: var(--hair-hi);
+  --glow: 0 24px 60px -18px rgba(0, 0, 0, 0.7);
+  width: 100%;
+  background: rgb(var(--smoke) / 0.74);
+  backdrop-filter: blur(14px);
+}
+
+.landing-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px 12px;
+  box-shadow: inset 0 calc(-1 * var(--px1)) 0 var(--hair);
+}
+
+.landing-list {
+  padding: 6px;
+}
+
+.landing-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 8px 10px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.landing-row::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 9px;
+  bottom: 9px;
+  width: var(--px2);
+  background: var(--gold);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.landing-row:hover {
+  background: rgb(255 255 255 / 0.04);
+}
+
+.landing-row:hover::before {
+  opacity: 1;
+}
+
+.landing-row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.landing-row-name {
+  font-size: 13.5px;
+  font-weight: 650;
+  letter-spacing: -0.012em;
+  color: var(--t-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.landing-row-meta,
+.landing-row-when {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--t-4);
+  white-space: nowrap;
+}
+
+.landing-row-when {
+  position: absolute;
+  right: 14px;
+  color: var(--t-5);
+  transition: opacity 0.15s ease;
+}
+
+.landing-row-del,
+.landing-row-go {
+  opacity: 0;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.landing-row-go {
+  display: flex;
+  color: var(--t-3);
+  transform: translateX(-3px);
+}
+
+.landing-row:hover .landing-row-del,
+.landing-row:hover .landing-row-go {
+  opacity: 1;
+  transform: none;
+}
+
+.landing-row:hover .landing-row-when {
+  opacity: 0;
+}
+
+.landing-foot {
+  padding: 8px 12px 12px;
+  box-shadow: inset 0 var(--px1) 0 var(--hair);
+}
+
+.landing-new {
+  --fc: var(--hair);
+  width: 100%;
+  height: 34px;
+  color: var(--t-3);
+}
+
+.landing-new:hover {
+  --fc: var(--hair-hi);
+  color: var(--t-1);
+}
+
+.landing-empty {
+  padding: 28px 26px 22px;
+  text-align: center;
+}
+
+.landing-empty-text {
+  font-size: 12px;
+  color: var(--t-3);
+  margin-bottom: 18px;
+}
+
+
+/* ---------------- panes ---------------- */
+
+.pane {
+  --frame: var(--hair);
+  background: transparent;
+  box-shadow:
+    0 calc(-1 * var(--px1)) 0 0 var(--frame),
+    0 var(--px1) 0 0 var(--frame),
+    calc(-1 * var(--px1)) 0 0 0 var(--frame),
+    var(--px1) 0 0 0 var(--frame),
+    0 18px 40px -14px rgba(0, 0, 0, 0.6);
+}
+
+.pane.is-active {
+  --frame: color-mix(in srgb, var(--pane-accent) 34%, transparent);
+  box-shadow:
+    0 calc(-1 * var(--px1)) 0 0 var(--frame),
+    0 var(--px1) 0 0 var(--frame),
+    calc(-1 * var(--px1)) 0 0 0 var(--frame),
+    var(--px1) 0 0 0 var(--frame),
+    0 18px 40px -14px rgba(0, 0, 0, 0.6);
+}
+
+/* focus brackets: four pixel corners in the pane's colour */
+.pane.is-active::after {
+  --bl: 12px;
+  --bw: var(--px2);
+  --bc: var(--pane-accent);
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--bc) 0 0) top left / var(--bl) var(--bw),
+    linear-gradient(var(--bc) 0 0) top left / var(--bw) var(--bl),
+    linear-gradient(var(--bc) 0 0) top right / var(--bl) var(--bw),
+    linear-gradient(var(--bc) 0 0) top right / var(--bw) var(--bl),
+    linear-gradient(var(--bc) 0 0) bottom left / var(--bl) var(--bw),
+    linear-gradient(var(--bc) 0 0) bottom left / var(--bw) var(--bl),
+    linear-gradient(var(--bc) 0 0) bottom right / var(--bl) var(--bw),
+    linear-gradient(var(--bc) 0 0) bottom right / var(--bw) var(--bl);
+  background-repeat: no-repeat;
+  animation: brackets-in 0.28s var(--ease-out);
+}
+
+@keyframes brackets-in {
+  from { opacity: 0; transform: scale(1.012); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.pane-header {
+  height: 32px;
+  background: rgb(13 13 18 / min(1, calc(var(--glass) + 0.04)));
+  box-shadow: inset 0 calc(-1 * var(--px1)) 0 var(--hair);
+}
+
+.pane.is-active .pane-header {
+  background: color-mix(in srgb, var(--pane-accent) 5%, rgb(13 13 18 / min(1, calc(var(--glass) + 0.04))));
+}
+
+.pane-agent {
+  color: var(--t-4);
+  opacity: 1;
+}
+
+.pane.is-active .pane-agent {
+  color: var(--t-3);
+}
+
+.pane-key {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.pane:hover .pane-key {
+  opacity: 0.8;
+}
+
+.pane.is-active .pane-key {
+  color: var(--t-3);
+}
+
+.pane-actions,
+.pane.is-active .pane-actions {
+  opacity: 0;
+}
+
+.pane:hover .pane-actions {
+  opacity: 1;
+}
+
+.pane-body {
+  background: rgb(11 11 16 / var(--glass));
+}
+
+.pane-footer {
+  background: rgb(11 11 16 / var(--glass));
+  box-shadow: inset 0 var(--px1) 0 var(--hair);
+  color: var(--t-5);
+}
+
+.pane-footer-status.running {
+  color: color-mix(in srgb, var(--success) 45%, var(--t-4));
+}
+
+.pane-body .xterm .xterm-viewport::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.16);
+  background-clip: padding-box;
+}
+
+/* ---------------- controls ---------------- */
+
+.kbd {
+  background: transparent;
+  box-shadow: 0 0 0 var(--px1) var(--hair-hi);
+}
+
+.seg-btn.on {
+  --fc: var(--hair-hi);
+  --hi: transparent;
+  --lo: transparent;
+  color: var(--t-1);
+  background: rgb(255 255 255 / 0.07);
+}
+
+.icon-btn.is-on {
+  color: var(--t-1);
+}
+
+.btn-primary,
+.btn-primary:hover {
+  --fc: transparent;
+  --hi: rgba(255, 255, 255, 0.25);
+  --lo: rgba(0, 0, 0, 0.2);
+  background: var(--gold);
+  color: #140e08;
+  filter: none;
+}
+
+.btn-primary:hover {
+  background: var(--gold-hi);
+}
+
+/* ---------------- modals ---------------- */
+
+.modal-backdrop {
+  background: rgb(4 4 7 / 0.55);
+  backdrop-filter: blur(8px);
+}
+
+.modal {
+  --fc: var(--hair-hi);
+  background: rgb(var(--smoke) / 0.96);
+}
+
+.modal-head {
+  box-shadow: inset 0 calc(-1 * var(--px1)) 0 var(--hair);
+}
+
+.modal-kicker {
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  color: var(--t-4);
+}
+
+.modal.appearance {
+  width: min(720px, 100%);
+}
+
+/* accents: a compact row of two-tone pixel chips */
+.ap-themes {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  padding: var(--px1);
+}
+
+.ap-theme {
+  gap: 7px;
+  padding: 6px 6px 8px;
+  background: rgb(255 255 255 / 0.02);
+}
+
+.ap-theme:hover {
+  background: rgb(255 255 255 / 0.045);
+}
+
+.ap-theme-swatch {
+  height: 14px;
+  color: rgba(0, 0, 0, 0.7);
+  background: linear-gradient(90deg, var(--sa) 0 50%, var(--sb) 50% 100%);
+  box-shadow: inset 0 0 0 var(--px1) rgba(0, 0, 0, 0.35);
+}
+
+.ap-theme-name {
+  font-size: 11px;
+  padding: 0 1px;
+}
+
+.ap-fonts {
+  gap: 8px;
+}
+
+.ap-font {
+  padding: 9px 11px;
+  background: rgb(255 255 255 / 0.02);
+}
+
+.ap-font:hover {
+  background: rgb(255 255 255 / 0.045);
+}
+
+.ap-font-sample {
+  font-size: 20px;
+}
+
+.ap-theme.on,
+.ap-font.on {
+  --fc: var(--hair-hi);
+  --glow: none;
+  background: rgb(255 255 255 / 0.06);
+}
+
+.ap-range {
+  background:
+    linear-gradient(var(--t-2), var(--t-2)) 0 / var(--fill) 100% no-repeat,
+    var(--slot);
+  height: 4px;
+  box-shadow: 0 0 0 var(--px1) var(--hair);
+}
+
+.ap-range::-webkit-slider-thumb {
+  width: 8px;
+  height: 14px;
+  background: var(--t-1);
+  box-shadow: 0 0 0 var(--px1) #000;
+}
+
+/* scene picker */
+.ap-scenes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  padding: var(--px1);
+}
+
+.ap-scene {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 6px 9px;
+  text-align: left;
+  background: rgb(255 255 255 / 0.02);
+  transition: background 0.12s ease;
+}
+
+.ap-scene:hover {
+  background: rgb(255 255 255 / 0.045);
+}
+
+.ap-scene.on {
+  --fc: var(--t-3);
+  background: rgb(255 255 255 / 0.06);
+}
+
+.ap-scene-view {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 120 / 68;
+  overflow: hidden;
+  background: #050507;
+  box-shadow: inset 0 0 0 var(--px1) rgba(0, 0, 0, 0.6);
+}
+
+.scene-preview {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.ap-scene-quiet {
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.07) 0.8px, transparent 1px) 0 0 / 8px 8px,
+    #08080b;
+}
+
+.ap-scene-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--t-4);
+  background: repeating-linear-gradient(135deg, transparent 0 5px, rgba(255, 255, 255, 0.025) 5px 6px);
+}
+
+.ap-scene-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 0 2px;
+  min-width: 0;
+}
+
+.ap-scene-name {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--t-1);
+}
+
+.ap-scene {
+  min-width: 0;
+}
+
+.ap-scene-blurb {
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--t-4);
+}
+
+.ap-scene-change {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 2px 6px;
+  font-size: 10px;
+  color: var(--t-2);
+  background: rgb(0 0 0 / 0.6);
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.ap-scene:hover .ap-scene-change {
+  opacity: 1;
+}
+
+.ap-scene-change:hover {
+  color: var(--t-1);
+}
+
+.ap-scene-controls {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin-top: 2px;
+}
+
+.ap-scene-controls .seg-btn {
+  height: 24px;
+  padding: 0 10px;
+}
+
+.ap-slider {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 11px;
+  color: var(--t-3);
+}
+
+/* ---------------- title bar, refined ----------------
+   Quiet near-black bar, 1px line icons drawn on the device-pixel grid,
+   hairline dividers instead of slashes, no frames until hover. */
+
+.title-bar {
+  gap: 12px;
+  padding-left: 14px;
+  background: #08080b;
+  box-shadow: inset 0 calc(-1 * var(--px1)) 0 var(--hair);
+}
+
+.tb-left {
+  gap: 12px;
+}
+
+.tb-brand {
+  gap: 9px;
+  padding-right: 2px;
+}
+
+.tb-logo {
+  width: 22px;
+  height: 22px;
+  filter: none;
+}
+
+.tb-div {
+  width: var(--px1);
+  height: 16px;
+  flex-shrink: 0;
+  background: var(--hair-hi);
+}
+
+.title-bar .icon-btn {
+  width: 28px;
+  height: 28px;
+  color: var(--t-3);
+}
+
+.title-bar .icon-btn:hover {
+  --fc: var(--hair);
+  --hi: transparent;
+  --lo: transparent;
+  color: var(--t-1);
+  background: rgb(255 255 255 / 0.05);
+}
+
+.title-bar .icon-btn.is-on {
+  color: var(--t-2);
+}
+
+.tb-crumb {
+  gap: 9px;
+}
+
+.tb-crumb .ws-icon-sm {
+  width: 22px;
+  height: 22px;
+}
+
+.tb-crumb-name {
+  font-size: 13px;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+}
+
+.tb-crumb-meta {
+  font-size: 10.5px;
+  color: var(--t-4);
+}
+
+.tb-right {
+  gap: 10px;
+}
+
+.layout-seg {
+  --fc: transparent;
+  --hi: transparent;
+  --lo: transparent;
+  gap: 2px;
+  padding: 0;
+  background: transparent;
+}
+
+.layout-seg .seg-btn {
+  width: 30px;
+  min-width: 30px;
+  height: 26px;
+  padding: 0;
+  color: var(--t-4);
+}
+
+.layout-seg .seg-btn:hover {
+  color: var(--t-2);
+  background: rgb(255 255 255 / 0.04);
+}
+
+.layout-seg .seg-btn.on {
+  --fc: var(--hair);
+  color: var(--t-1);
+  background: rgb(255 255 255 / 0.06);
+}
+
+.tb-winctl {
+  margin-left: 4px;
+}
+
+.tb-winctl button {
+  width: 44px;
+  color: var(--t-3);
+}
+
+.tb-winctl button:hover {
+  background: rgb(255 255 255 / 0.06);
+}
+
+.tb-winctl button.tb-close:hover {
+  background: #c42b42;
+  color: #fff;
+}

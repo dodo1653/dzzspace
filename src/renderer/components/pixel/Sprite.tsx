@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react'
 import { bake, toPaths, iconPath, SpriteDef } from './engine'
-import { ICONS, layoutIcon } from './sprites'
+import { ICONS } from './sprites'
+import { GLYPHS, layoutGlyph } from '../icons/glyphs'
 import { useDpr, pixelScale } from '../../utils/dpr'
 
 const pathCache = new Map<string, { w: number; h: number; paths: { color: string; d: string }[] }>()
@@ -55,8 +56,34 @@ interface IconProps {
   style?: React.CSSProperties
 }
 
+/** size in CSS px for the old "pixel" scale prop */
+const iconSize = (pixel: number) => (pixel >= 1.5 ? 18 : pixel >= 1.25 ? 16 : 15)
+
+const VectorGlyph: React.FC<{ paths: string[]; size: number; className?: string; style?: React.CSSProperties }> = ({ paths, size, className, style }) => (
+  <svg
+    className={className}
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    style={{ display: 'block', flexShrink: 0, ...style }}
+    aria-hidden
+  >
+    {paths.map((d, i) => d.startsWith('F:')
+      ? <path key={i} d={d.slice(2)} fill="currentColor" stroke="none" />
+      : <path key={i} d={d} />)}
+  </svg>
+)
+
+// UI icons draw from the vector set; names it lacks fall back to pixel rows
 export const Icon: React.FC<IconProps> = React.memo(({ name, pixel = 1.5, className, style }) => {
   const dpr = useDpr()
+  const vec = GLYPHS[name]
+  if (vec) return <VectorGlyph paths={vec} size={iconSize(pixel)} className={className} style={style} />
   const k = pixelScale(pixel)
   let data = iconCache.get(name)
   if (!data) {
@@ -85,25 +112,6 @@ const LAYOUT_DIMS: Record<string, [number, number]> = {
 }
 
 export const LayoutGlyph: React.FC<{ layout: string | number; pixel?: number; style?: React.CSSProperties }> = React.memo(({ layout, pixel = 1.25, style }) => {
-  const dpr = useDpr()
-  const k = pixelScale(pixel)
-  const id = `layout:${layout}`
-  let data = iconCache.get(id)
-  if (!data) {
-    const [c, r] = LAYOUT_DIMS[String(layout)] || [2, 2]
-    data = iconPath(layoutIcon(c, r))
-    iconCache.set(id, data)
-  }
-  return (
-    <svg
-      width={(data.w * k) / dpr}
-      height={(data.h * k) / dpr}
-      viewBox={`0 0 ${data.w} ${data.h}`}
-      shapeRendering="crispEdges"
-      style={{ display: 'block', flexShrink: 0, ...style }}
-      aria-hidden
-    >
-      <path d={data.d} fill="currentColor" />
-    </svg>
-  )
+  const [c, r] = LAYOUT_DIMS[String(layout)] || [2, 2]
+  return <VectorGlyph paths={layoutGlyph(c, r)} size={iconSize(pixel) + 2} style={style} />
 })

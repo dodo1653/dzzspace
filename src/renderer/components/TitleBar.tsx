@@ -39,10 +39,10 @@ const TitleBar: React.FC = () => {
               onClick={() => { toggleSidebar(); playSound('toggle') }}
               title="Toggle sidebar (Ctrl+Shift+B)"
             >
-              <Icon name="sidebar" pixel={1.25} />
+              <Icon name={sidebarVisible ? 'tbSidebarOpen' : 'tbSidebarClosed'} pixel={1} />
             </button>
             <div className="tb-crumb">
-              <span className="tb-crumb-sep">/</span>
+              <span className="tb-div" />
               <WorkspaceIcon ws={ws!} size="sm" />
               <span className="tb-crumb-name">{ws!.name}</span>
               <span className="tb-crumb-meta">{ws!.panes.length} {ws!.panes.length === 1 ? 'pane' : 'panes'}</span>
@@ -55,19 +55,20 @@ const TitleBar: React.FC = () => {
 
       <div className="tb-right">
         {inWorkspace && <LayoutSwitcher />}
+        {inWorkspace && <span className="tb-div" />}
         <button className="px icon-btn tb-appearance" onClick={() => openModal({ type: 'appearance' })} title="Appearance">
-          <Icon name="contrast" pixel={1.25} />
+          <Icon name="tbAppearance" pixel={1} />
         </button>
         {!isMac && (
           <div className="tb-winctl">
             <button onClick={() => window.dzz?.window.minimize()} title="Minimize">
-              <Icon name="winMin" pixel={1} />
+              <Icon name="tbMin" pixel={1} />
             </button>
             <button onClick={() => window.dzz?.window.maximize()} title={maximized ? 'Restore' : 'Maximize'}>
-              <Icon name={maximized ? 'winRestore' : 'winMax'} pixel={1} />
+              <Icon name={maximized ? 'tbRestore' : 'tbMax'} pixel={1} />
             </button>
             <button className="tb-close" onClick={() => { playWindowClose(); window.dzz?.window.close() }} title="Close">
-              <Icon name="winClose" pixel={1} />
+              <Icon name="tbClose" pixel={1} />
             </button>
           </div>
         )}

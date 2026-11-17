@@ -3,6 +3,8 @@ import TerminalPane from './TerminalPane'
 import AmbientBackground from './AmbientBackground'
 import { Icon } from './pixel/Sprite'
 import { useWorkspaceStore } from '../store/workspaceStore'
+import { useSettingsStore } from '../store/settingsStore'
+import { QUIET } from '../scene/scenes'
 import { LayoutPreset } from '../types'
 
 const GRID: Record<string, { cols: string; rows: string; max: number }> = {
@@ -22,12 +24,13 @@ const TerminalGrid: React.FC = () => {
   const activeId = useWorkspaceStore((s) => s.activeWorkspaceId)
   const activePaneId = useWorkspaceStore((s) => s.activePaneId)
   const addPane = useWorkspaceStore((s) => s.addPane)
+  const quiet = useSettingsStore((s) => s.scene === QUIET)
 
   const active = workspaces.find((w) => w.id === activeId)
 
   return (
-    <div className="grid-shell">
-      <AmbientBackground />
+    <div className={`grid-shell${quiet ? ' is-quiet' : ''}`}>
+      {quiet && <AmbientBackground />}
       <div className="grid-area">
         {workspaces.map((ws) => {
           const isActiveWs = ws.id === activeId

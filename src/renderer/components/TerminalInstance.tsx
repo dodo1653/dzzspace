@@ -12,9 +12,11 @@ import { clipboardRead, clipboardWrite } from '../utils/clipboard'
 // Symbols missing from JetBrains Mono fall back to monochrome Windows fonts, not colour emoji
 export const TERMINAL_FONT = "'JetBrains Mono', 'Cascadia Mono', 'Segoe UI Symbol', Consolas, monospace"
 export const TERMINAL_BG = '#0b0b10'
+// xterm paints nothing behind the text: .pane-body is the (translucent) surface
+const CLEAR_BG = 'rgba(0, 0, 0, 0)'
 
 const BASE_THEME: ITheme = {
-  background: TERMINAL_BG,
+  background: CLEAR_BG,
   foreground: '#e4e3ec',
   cursorAccent: TERMINAL_BG,
   black: '#1d1d26',
@@ -42,6 +44,29 @@ function themeFor(accent: string): ITheme {
     selectionBackground: `${accent}55`,
     selectionInactiveBackground: `${accent}26`
   }
+}
+
+// xterm's WebGL renderer paints an opaque cell background for any cell whose
+// background attribute carries a flag (dim, for one), even when the colour is
+// the default. With a transparent theme that shows as black boxes behind dim
+// text. This makes those default-colour rectangles transparent again; real
+// background colours and inverse cells are untouched. Private API, so it is
+// guarded and simply does nothing if the internals change.
+const RECT_PATCHED = Symbol('dzzRectPatched')
+function keepDefaultBackgroundClear(addon: WebglAddon) {
+  try {
+    const rr = (addon as unknown as { _renderer?: { _rectangleRenderer?: { value?: object } } })._renderer?._rectangleRenderer?.value
+    const proto = rr && Object.getPrototypeOf(rr)
+    if (!proto || proto[RECT_PATCHED] || typeof proto._updateRectangle !== 'function') return
+    const original = proto._updateRectangle
+    proto._updateRectangle = function (vertices: { attributes: Float32Array }, offset: number, fg: number, bg: number, ...rest: number[]) {
+      original.call(this, vertices, offset, fg, bg, ...rest)
+      const inverse = (fg & 0x4000000) !== 0
+      const defaultBg = (bg & 0x3000000) === 0
+      if (!inverse && defaultBg) vertices.attributes[offset + 7] = 0
+    }
+    proto[RECT_PATCHED] = true
+  } catch {}
 }
 
 // Cell metrics must be measured with the real font, never a fallback,
@@ -127,7 +152,7 @@ const TerminalInstance = forwardRef<TerminalHandle, TerminalInstanceProps>((prop
         cursorInactiveStyle: 'outline',
         scrollback: 4000,
         allowProposedApi: true,
-        allowTransparency: false,
+        allowTransparency: true,
         rescaleOverlappingGlyphs: true,
         customGlyphs: true,
         smoothScrollDuration: 0,
@@ -157,6 +182,7 @@ const TerminalInstance = forwardRef<TerminalHandle, TerminalInstanceProps>((prop
             const addon = new WebglAddon()
             addon.onContextLoss(() => { try { addon.dispose() } catch {} if (webgl === addon) webgl = null })
             term.loadAddon(addon)
+            keepDefaultBackgroundClear(addon)
             webgl = addon
           } catch {
             webgl = null

@@ -34,6 +34,12 @@ function publish() {
   // 8px-grid pixel fonts (Silkscreen / Press Start 2P) at whole device pixels
   root.setProperty('--pf', `${(8 * glyph) / dpr}px`)
   root.setProperty('--pf-l', `${(8 * glyphL) / dpr}px`)
+  // Tiny5 (8px grid). Labels: snapped so each font pixel is whole device pixels.
+  // Names: a touch larger (about 14.4 css px), snapped to whole device pixels.
+  root.setProperty('--pf-small', `${(8 * Math.max(1, Math.round((14 * dpr) / 8))) / dpr}px`)
+  root.setProperty('--pf-name', `${Math.round(14.4 * dpr) / dpr}px`)
+  // small caps labels in Silkscreen: one device pixel per font pixel, two from 2x up
+  root.setProperty('--pf-label', `${(8 * Math.max(1, Math.round(dpr - 0.25))) / dpr}px`)
 }
 
 function watch() {

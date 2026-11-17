@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { playSound } from '../utils/sound'
+import { emitSceneEvent } from '../scene/events'
 
 // a soft chime when an unfocused agent finishes or rings the bell
 let lastChime = 0
@@ -8,6 +9,7 @@ function chime(kind: 'done' | 'bell') {
   if (now - lastChime < 1500) return
   lastChime = now
   playSound(kind)
+  emitSceneEvent(kind)
 }
 
 // Tracks what each pane is doing so unfocused agents can signal

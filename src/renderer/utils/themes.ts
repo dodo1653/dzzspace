@@ -29,6 +29,8 @@ export interface UiFontDef {
 }
 
 export const UI_FONTS: UiFontDef[] = [
+  // Pixel: Geist for running text, with names and headings set in Tiny5 (see brand.css)
+  { id: 'pixel', label: 'Pixel', family: "'Geist Variable', 'Segoe UI', sans-serif" },
   { id: 'geist', label: 'Geist', family: "'Geist Variable', 'Segoe UI', sans-serif" },
   { id: 'space', label: 'Space Grotesk', family: "'Space Grotesk Variable', 'Segoe UI', sans-serif" },
   { id: 'sora', label: 'Sora', family: "'Sora Variable', 'Segoe UI', sans-serif" },
@@ -36,7 +38,7 @@ export const UI_FONTS: UiFontDef[] = [
 ]
 
 export const DEFAULT_THEME = 'ember'
-export const DEFAULT_FONT = 'geist'
+export const DEFAULT_FONT = 'pixel'
 
 function rgba(hex: string, a: number): string {
   const n = hex.replace('#', '')
@@ -52,6 +54,7 @@ export function applyAppearance(themeId: string, fontId: string) {
   const root = document.documentElement
   const s = root.style
   root.dataset.theme = t.id
+  root.dataset.uiFont = f.id
   s.setProperty('--gold', t.accent)
   s.setProperty('--gold-hi', t.hi)
   s.setProperty('--gold-lo', t.lo)

@@ -13,6 +13,7 @@ import '@fontsource/jetbrains-mono/700.css'
 import '@fontsource/silkscreen/400.css'
 import '@fontsource/press-start-2p/400.css'
 import '@fontsource-variable/geist'
+import '@fontsource/tiny5/400.css'
 import '@fontsource-variable/space-grotesk'
 import '@fontsource-variable/sora'
 
@@ -25,6 +26,8 @@ import './styles/panel.css'
 import './styles/sidebar.css'
 import './styles/loadout.css'
 import './styles/polish.css'
+import './styles/refine.css'
+import './styles/brand.css'
 
 initTauriDzz()
 initPixelUnits()

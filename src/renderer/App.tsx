@@ -1,5 +1,7 @@
 import React, { Component } from 'react'
 import SideRays from './components/SideRays'
+import SceneBackdrop from './scene/SceneBackdrop'
+import { QUIET } from './scene/scenes'
 import TitleBar from './components/TitleBar'
 import LandingScreen from './components/LandingScreen'
 import Sidebar from './components/Sidebar'
@@ -32,13 +34,14 @@ class ErrorBoundary extends Component<{ children: React.ReactNode }, { error: Er
 const App: React.FC = () => {
   const view = useWorkspaceStore((s) => s.view)
   const sidebarVisible = useSettingsStore((s) => s.sidebarVisible)
+  const scene = useSettingsStore((s) => s.scene)
 
   useKeyboard()
 
   return (
     <ErrorBoundary>
       <div className="app-root">
-        {view === 'landing' && (
+        {view === 'landing' && scene === QUIET && (
           <div className="rays-layer">
             <SideRays
               speed={2.5}
@@ -55,6 +58,9 @@ const App: React.FC = () => {
             />
           </div>
         )}
+
+        {scene !== QUIET && <SceneBackdrop />}
+        {scene !== QUIET && <div className="scene-vignette" />}
 
         <TitleBar />
 

@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react'
 import logoImage from '../assets/logo-256.png'
 import { useWorkspaceStore } from '../store/workspaceStore'
-import { IconTrash } from './icons'
+import { Icon } from './pixel/Sprite'
+import { WorkspaceIcon } from './WorkspaceIcon'
 import { playLandingClick, playLandingCreate, playLandingSwitch, playLandingDelete, playLandingHover } from '../utils/sound'
 import AgentConfigurator from './AgentConfigurator'
 
@@ -10,6 +11,19 @@ function truncatePath(path: string, maxLen = 40): string {
   const head = path.slice(0, 18)
   const tail = path.slice(-18)
   return `${head}...${tail}`
+}
+
+/** "just now", "12m", "3h", "5d", then a date */
+function ago(ms: number): string {
+  if (!ms) return ''
+  const m = Math.floor((Date.now() - ms) / 60000)
+  if (m < 1) return 'just now'
+  if (m < 60) return `${m}m ago`
+  const h = Math.floor(m / 60)
+  if (h < 24) return `${h}h ago`
+  const d = Math.floor(h / 24)
+  if (d < 7) return `${d}d ago`
+  return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 }
 
 function shortDir(path: string): string {
@@ -86,7 +100,6 @@ const LandingScreen: React.FC = () => {
   const [name, setName] = useState('')
   const [dir, setDir] = useState('')
   const [showCreate, setShowCreate] = useState(false)
-  const [hovered, setHovered] = useState<string | null>(null)
   const [agentConfig, setAgentConfig] = useState({ agents: [] as string[], count: 4 })
   const [step, setStep] = useState<'setup' | 'agents'>('setup')
   const [fadeDir, setFadeDir] = useState<'in' | 'out'>('in')
@@ -189,39 +202,11 @@ const LandingScreen: React.FC = () => {
   )
 
   return (
-    <div style={{
-      position: 'absolute', top: 'var(--title-bar-height)', left: 0, right: 0, bottom: 0,
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-      zIndex: 10
-    }}>
-      <div className="hero-panel" style={{
-        display: 'flex', flexDirection: 'column', alignItems: 'center',
-        gap: 28,
-        width: 600, padding: '0 28px',
-        position: 'relative'
-      }}>
-        <div style={{ textAlign: 'center' }}>
-          <div style={{
-            position: 'relative',
-            width: 100, height: 100,
-            margin: '0 auto 22px',
-            display: 'flex', alignItems: 'center', justifyContent: 'center'
-          }}>
-            <div style={{
-              position: 'absolute', inset: -6,
-              background: 'radial-gradient(ellipse at 50% 50%, rgba(212,163,115,0.06) 0%, transparent 70%)',
-              borderRadius: '50%', pointerEvents: 'none'
-            }} />
-            <div style={{
-              position: 'absolute', inset: 0,
-              borderRadius: 20,
-              boxShadow: '0 10px 40px rgba(0,0,0,0.4), 0 0 0 1px rgba(212,163,115,0.06), inset 0 0 20px rgba(0,0,0,0.2)',
-              pointerEvents: 'none'
-            }} />
-            <img src={logoImage} alt="dzzspace" style={{
-              width: '100%', height: '100%', borderRadius: 16,
-              objectFit: 'contain', display: 'block', position: 'relative', zIndex: 1
-            }} />
+    <div className="landing">
+      <div className="hero-panel landing-hero">
+        <div className="landing-head">
+          <div className="landing-logo">
+            <img src={logoImage} alt="dzzspace" draggable={false} />
           </div>
           <h1 className="hero-title" style={{
             fontFamily: "'Press Start 2P', monospace",
@@ -236,161 +221,56 @@ const LandingScreen: React.FC = () => {
           }}>
             dzzspace
           </h1>
-          <p className="hero-subtitle" style={{
-            fontFamily: 'var(--font-mono)', fontSize: 9, fontWeight: 400,
-            letterSpacing: '0.22em', textTransform: 'uppercase',
-            color: 'var(--dim)', textRendering: 'geometricPrecision'
-          }}>
-            multi-terminal workspace
-          </p>
+          <p className="hero-subtitle landing-sub">multi-terminal workspace</p>
         </div>
 
-        <div className="hero-panel-inner" style={{
-          width: '100%',
-          background: 'var(--panel)',
-          border: '2px solid rgba(255,255,255,0.05)',
-          borderRadius: 12,
-          overflow: 'hidden',
-          boxShadow: '0 8px 40px rgba(212, 163, 115, 0.08), 0 4px 20px rgba(0,0,0,0.4), 0 0 0 1px rgba(212,163,115,0.03)',
-          transition: 'box-shadow 0.3s ease'
-        }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.boxShadow = '0 10px 52px rgba(212, 163, 115, 0.14), 0 4px 28px rgba(0,0,0,0.45), 0 0 0 1px rgba(212,163,115,0.08)'
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.boxShadow = '0 8px 40px rgba(212, 163, 115, 0.08), 0 4px 20px rgba(0,0,0,0.4), 0 0 0 1px rgba(212,163,115,0.03)'
-          }}
-        >
+        <div className="px hero-panel-inner landing-card">
           {sorted.length > 0 && (
             <>
-              <div style={{
-                padding: '16px 22px 12px',
-                display: 'flex', alignItems: 'baseline', justifyContent: 'space-between',
-                borderBottom: '1.5px solid rgba(255,255,255,0.03)',
-                flexShrink: 0
-              }}>
-                <span style={{
-                  fontFamily: 'var(--font-sans)',
-                  fontSize: 10, fontWeight: 500,
-                  letterSpacing: '0.1em', textTransform: 'uppercase',
-                  color: 'var(--muted)'
-                }}>
-                  Workspaces
-                </span>
-                <span style={{
-                  fontFamily: 'var(--font-mono)', fontSize: 10,
-                  color: 'var(--dim)',
-                  padding: '2px 8px', borderRadius: 4,
-                  background: 'rgba(255,255,255,0.02)'
-                }}>
-                  {sorted.length}
-                </span>
+              <div className="landing-card-head">
+                <span className="px-label">Workspaces</span>
+                <span className="sb-count">{sorted.length}</span>
               </div>
 
               <div className="landing-scroll">
-                {!showCreate && <div style={{ padding: '2px 0 4px' }}>
-                  {sorted.map((ws, idx) => {
-                    const isHovered = hovered === ws.id
-                    return (
+                {!showCreate && (
+                  <div className="landing-list">
+                    {sorted.map((ws, idx) => (
                       <div
                         key={ws.id}
-                        className="workspace-item"
+                        className="workspace-item landing-row"
                         style={{ animationDelay: `${600 + idx * 60}ms` }}
                         onClick={() => handleSelect(ws.id)}
-                        onMouseEnter={() => { setHovered(ws.id); playLandingHover() }}
-                        onMouseLeave={() => setHovered(null)}
+                        onMouseEnter={() => playLandingHover()}
                       >
-                        <div style={{
-                          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                          padding: '11px 22px',
-                          cursor: 'pointer',
-                          borderLeft: isHovered ? '2px solid var(--accent)' : '2px solid transparent',
-                          background: isHovered ? 'rgba(255,255,255,0.018)' : 'transparent',
-                          transition: 'all 0.18s ease',
-                          margin: '1px 0',
-                          position: 'relative'
-                        }}>
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{
-                              fontFamily: 'var(--font-sans)',
-                              fontSize: 13, fontWeight: 420,
-                              color: isHovered ? '#f0f0f5' : 'var(--text)',
-                              letterSpacing: '-0.01em', marginBottom: 2,
-                              transition: 'color 0.18s ease'
-                            }}>
-                              {ws.name}
-                            </div>
-                            <div style={{
-                              display: 'flex', alignItems: 'center', gap: 6,
-                              fontSize: 10, color: 'var(--dim)',
-                              fontFamily: 'var(--font-mono)'
-                            }}>
-                              <span>{ws.panes.length} pane{ws.panes.length !== 1 ? 's' : ''}</span>
-                              {ws.cwd && (
-                                <>
-                                  <span style={{ opacity: 0.3 }}>/</span>
-                                  <span style={{ opacity: 0.5 }}>{shortDir(ws.cwd)}</span>
-                                </>
-                              )}
-                            </div>
-                          </div>
-                          <button
-                            onClick={(e) => { e.stopPropagation(); handleDelete(ws.id) }}
-                            style={{
-                              padding: 4, borderRadius: 3,
-                              color: 'var(--dim)',
-                              transition: 'all 0.15s ease',
-                              display: 'flex', flexShrink: 0,
-                              opacity: isHovered ? 0.6 : 0, marginLeft: 10
-                            }}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.color = 'var(--error)'
-                              e.currentTarget.style.background = 'rgba(227,86,124,0.08)'
-                              e.currentTarget.style.opacity = '1'
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.color = 'var(--dim)'
-                              e.currentTarget.style.background = 'transparent'
-                              e.currentTarget.style.opacity = '0.6'
-                            }}
-                          >
-                            <IconTrash size={11} />
-                          </button>
+                        <WorkspaceIcon ws={ws} />
+                        <div className="landing-row-text">
+                          <span className="landing-row-name">{ws.name}</span>
+                          <span className="landing-row-meta">
+                            {ws.panes.length} pane{ws.panes.length !== 1 ? 's' : ''}
+                            {ws.cwd && <><span className="ws-meta-sep">/</span>{shortDir(ws.cwd)}</>}
+                          </span>
                         </div>
+                        <span className="landing-row-when">{ago(ws.lastOpened)}</span>
+                        <button
+                          className="px icon-btn danger landing-row-del"
+                          onClick={(e) => { e.stopPropagation(); handleDelete(ws.id) }}
+                          title="Delete workspace"
+                          data-sound="none"
+                        >
+                          <Icon name="trash" pixel={1.25} />
+                        </button>
+                        <span className="landing-row-go"><Icon name="chevronRight" pixel={1.25} /></span>
                       </div>
-                    )
-                  })}
-                </div>}
+                    ))}
+                  </div>
+                )}
 
-                <div style={{
-                  padding: '6px 22px 18px',
-                  borderTop: '1.5px solid rgba(255,255,255,0.03)'
-                }}>
+                <div className="landing-foot">
                   {!showCreate ? (
-                    <button
-                      onClick={() => { setShowCreate(true); playLandingClick() }}
-                      style={{
-                        width: '100%', padding: '9px',
-                        borderRadius: 7,
-                        border: '1.5px solid rgba(255,255,255,0.05)',
-                        fontSize: 11, fontWeight: 420,
-                        fontFamily: 'var(--font-sans)',
-                        color: 'var(--muted)',
-                        letterSpacing: '0.04em',
-                        transition: 'all 0.18s ease'
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.borderColor = 'var(--accent-dim)'
-                        e.currentTarget.style.color = 'var(--accent)'
-                        e.currentTarget.style.background = 'var(--accent-glow)'
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.borderColor = 'rgba(255,255,255,0.04)'
-                        e.currentTarget.style.color = 'var(--muted)'
-                        e.currentTarget.style.background = 'transparent'
-                      }}
-                    >
-                      + New Workspace
+                    <button className="px btn btn-ghost landing-new" onClick={() => { setShowCreate(true); playLandingClick() }}>
+                      <Icon name="plus" pixel={1.25} />
+                      New workspace
                     </button>
                   ) : formContent}
                 </div>
@@ -399,27 +279,8 @@ const LandingScreen: React.FC = () => {
           )}
 
           {sorted.length === 0 && (
-            <div style={{ padding: '36px 40px 40px', textAlign: 'center' }}>
-              <div style={{
-                width: 44, height: 44,
-                borderRadius: 12,
-                background: 'rgba(255,255,255,0.02)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                margin: '0 auto 16px',
-                border: '0.5px solid rgba(255,255,255,0.04)'
-              }}>
-                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="var(--muted)" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round">
-                  <rect x="2" y="2" width="14" height="14" rx="2" />
-                  <path d="M6 2v14M2 6h14" />
-                </svg>
-              </div>
-              <p style={{
-                fontFamily: 'var(--font-sans)',
-                fontSize: 12, fontWeight: 400, color: 'var(--muted)',
-                letterSpacing: '0.02em', marginBottom: 20
-              }}>
-                No workspaces yet. Create your first one.
-              </p>
+            <div className="landing-empty">
+              <p className="landing-empty-text">No workspaces yet. Create your first one.</p>
               {emptyFormContent}
             </div>
           )}

@@ -1,0 +1,1013 @@
+/* =====================================================================
+   Brand layer (2026-11 rebrand). A modern desktop look: solid surfaces
+   with clean 1px borders, rounded corners, medium-weight type with a real
+   hierarchy, and vector icons (see components/icons/glyphs.tsx). The
+   pixel wordmark and its shimmer stay; pixel art lives on only in the
+   workspace emblems and the agent mascots.
+   ===================================================================== */
+
+:root {
+  --t-1: #f3f2f8;
+  --t-2: #cfcedb;
+  --t-3: #9e9db2;
+  --t-4: #706f86;
+  --t-5: #4a4a5c;
+
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --fill-1: rgba(255, 255, 255, 0.035);
+  --fill-2: rgba(255, 255, 255, 0.06);
+  --fill-3: rgba(255, 255, 255, 0.1);
+
+  --bar: #0b0b0f;
+  --side: #0c0c11;
+  --card: #111117;
+
+  --r-xs: 6px;
+  --r-sm: 8px;
+  --r-md: 10px;
+  --r-lg: 12px;
+  --r-xl: 16px;
+
+  --title-bar-height: 44px;
+  --sidebar-w: 272px;
+  --pane-gap: 10px;
+}
+
+/* ---------------- type ---------------- */
+
+body {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.008em;
+}
+
+/* section labels: clean small caps instead of pixel type */
+.px-label,
+.modal-kicker,
+.landing-sub {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--t-4);
+}
+
+/* ---------------- primitives: no pixel frames, rounded, 1px rings ------- */
+
+.px {
+  border-radius: var(--r-sm);
+  box-shadow: inset 0 0 0 1px var(--fc, transparent), var(--glow, 0 0 0 0 transparent);
+}
+
+.btn {
+  height: 32px;
+  padding: 0 14px;
+  gap: 8px;
+  border-radius: var(--r-sm);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--t-1);
+  --fc: var(--line);
+  background: var(--fill-1);
+}
+
+.btn:hover {
+  background: var(--fill-2);
+  color: #fff;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn-primary,
+.btn-primary:hover {
+  --fc: transparent;
+  background: var(--gold);
+  color: #120c06;
+  filter: none;
+}
+
+.btn-primary:hover {
+  background: var(--gold-hi);
+}
+
+.btn-ghost {
+  --fc: transparent;
+  background: transparent;
+  color: var(--t-3);
+}
+
+.btn-ghost:hover {
+  --fc: transparent;
+  background: var(--fill-2);
+  color: var(--t-1);
+}
+
+.btn-danger {
+  --fc: transparent;
+}
+
+.icon-btn,
+.icon-btn:hover,
+.icon-btn:active {
+  --fc: transparent;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-sm);
+  color: var(--t-3);
+}
+
+.icon-btn:hover {
+  background: var(--fill-2);
+  color: var(--t-1);
+}
+
+.icon-btn.is-on {
+  color: var(--t-1);
+}
+
+.icon-btn.danger:hover {
+  background: rgba(236, 106, 136, 0.14);
+  color: #ff98ae;
+}
+
+.icon-btn.armed {
+  --fc: transparent;
+  background: #b83c58;
+  color: #fff;
+}
+
+.px-field {
+  height: 34px;
+  border-radius: var(--r-sm);
+  --fc: var(--line);
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.px-field:focus-within {
+  --fc: color-mix(in srgb, var(--gold) 60%, transparent);
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.seg {
+  --fc: var(--line);
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-md);
+  background: var(--fill-1);
+}
+
+.seg-btn,
+.seg-btn:hover {
+  --fc: transparent;
+  height: 26px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--t-3);
+}
+
+.seg-btn:hover {
+  background: var(--fill-1);
+  color: var(--t-1);
+}
+
+.seg-btn.on {
+  --fc: transparent;
+  background: var(--fill-3);
+  color: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.kbd {
+  height: 20px;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: var(--r-xs);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--t-3);
+  background: var(--fill-2);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.activity {
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.activity-busy {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.activity-done,
+.activity-bell {
+  box-shadow: none;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 8px;
+}
+
+/* ---------------- title bar ---------------- */
+
+.title-bar {
+  gap: 12px;
+  padding-left: 14px;
+  background: rgba(7, 7, 10, 0.86);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.tb-left {
+  gap: 12px;
+}
+
+.tb-logo {
+  width: 24px;
+  height: 24px;
+}
+
+.tb-div {
+  width: 1px;
+  height: 18px;
+  background: var(--line-strong);
+}
+
+.title-bar .icon-btn {
+  width: 32px;
+  height: 32px;
+}
+
+.tb-crumb-name {
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.tb-crumb-meta {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--t-4);
+}
+
+.layout-seg {
+  --fc: var(--line);
+  padding: 3px;
+  background: var(--fill-1);
+}
+
+.layout-seg .seg-btn {
+  width: 34px;
+  height: 28px;
+  color: var(--t-4);
+}
+
+.layout-seg .seg-btn.on {
+  color: #fff;
+}
+
+.tb-winctl button {
+  width: 46px;
+  color: var(--t-2);
+}
+
+/* ---------------- sidebar ----------------
+   Narrow and quiet: a dark tint over the scene (no blur), one-line
+   workspace rows, and the active workspace's panes hang under it as a
+   small tree. */
+
+.sidebar {
+  background: linear-gradient(180deg, rgba(9, 9, 13, 0.7) 0%, rgba(6, 6, 9, 0.82) 100%);
+  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.06);
+}
+
+.sb-head {
+  height: 52px;
+  padding: 0 12px 0 14px;
+  gap: 6px;
+  box-shadow: none;
+}
+
+.sb-head .icon-btn {
+  width: 30px;
+  height: 30px;
+}
+
+.sb-title {
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: var(--t-4);
+}
+
+.sb-count {
+  padding: 0;
+  min-width: 0;
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--t-5);
+  background: none;
+  box-shadow: none;
+}
+
+.sb-scroll {
+  padding: 6px 10px 16px;
+}
+
+.ws-list {
+  gap: 3px;
+}
+
+.ws-card,
+.ws-card:hover,
+.ws-card.is-active {
+  --fc: transparent;
+  border-radius: var(--r-md);
+  padding: 8px 10px 8px 8px;
+  gap: 12px;
+  min-height: 50px;
+}
+
+.ws-card:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.ws-card.is-active {
+  background: rgba(255, 255, 255, 0.055);
+  box-shadow: none;
+}
+
+.ws-card.is-active::before {
+  display: none;
+}
+
+.ws-text {
+  gap: 1px;
+}
+
+.ws-name {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--t-3);
+}
+
+.ws-card:hover .ws-name {
+  color: var(--t-2);
+}
+
+.ws-card.is-active .ws-name {
+  color: var(--t-1);
+}
+
+.ws-meta {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--t-4);
+}
+
+.ws-count {
+  flex-shrink: 0;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--t-5);
+}
+
+.ws-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+
+.ws-icon svg {
+  transform: none;
+}
+
+.ws-icon-sm {
+  border-radius: var(--r-xs);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.ws-actions,
+.ws-card.is-active .ws-actions {
+  right: 4px;
+  background: linear-gradient(90deg, transparent, #141419 14px);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+}
+
+.ws-card.is-active .ws-actions {
+  background: linear-gradient(90deg, transparent, #18181e 14px);
+}
+
+/* the active workspace's panes, threaded to its emblem */
+.pane-tree {
+  position: relative;
+  margin: 2px 0 8px 24px;
+  padding-left: 12px;
+}
+
+.pane-tree::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 14px;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.pane-list {
+  gap: 1px;
+}
+
+.pane-row,
+.pane-row:hover {
+  border-radius: var(--r-sm);
+  padding: 0 8px 0 8px;
+  gap: 10px;
+  height: 36px;
+}
+
+.pane-row:hover {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.pane-row.is-active {
+  background: color-mix(in srgb, var(--row-accent) 10%, transparent);
+  box-shadow: none;
+}
+
+.pane-row.is-active::before {
+  display: block;
+  left: -10px;
+  top: 50%;
+  bottom: auto;
+  width: 7px;
+  height: 1px;
+  background: color-mix(in srgb, var(--row-accent) 70%, transparent);
+  box-shadow: none;
+}
+
+.pane-row-text {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.pane-row-name {
+  flex-shrink: 0;
+  max-width: 60%;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--t-3);
+}
+
+.pane-row.is-active .pane-row-name {
+  color: var(--t-1);
+}
+
+.pane-row-agent {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--t-5);
+}
+
+.pane-row.is-active .pane-row-agent {
+  color: color-mix(in srgb, var(--row-accent) 55%, var(--t-4));
+}
+
+.pane-row-key {
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  color: var(--t-5);
+}
+
+.sb-foot {
+  height: 48px;
+  padding: 0 10px;
+  gap: 2px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.sb-foot .icon-btn {
+  width: 32px;
+  height: 32px;
+}
+
+.sb-zoom-value {
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--t-4);
+  border-radius: var(--r-sm);
+}
+
+.sb-keys {
+  border-radius: var(--r-md);
+  background: var(--card);
+}
+
+.ws-picker {
+  --fc: var(--line-strong);
+  border-radius: var(--r-lg);
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line-strong), 0 24px 60px -12px rgba(0, 0, 0, 0.7);
+}
+
+.ws-picker-emblem,
+.ws-picker-emblem.on {
+  border-radius: var(--r-sm);
+}
+
+.ws-picker-hue {
+  border-radius: 50%;
+}
+
+/* ---------------- panes ---------------- */
+
+.grid-container {
+  inset: 10px;
+}
+
+.pane,
+.pane.is-active {
+  border-radius: var(--r-lg);
+  box-shadow: 0 22px 50px -24px rgba(0, 0, 0, 0.8);
+}
+
+.pane {
+  --frame: var(--line);
+}
+
+.pane.is-active {
+  --frame: color-mix(in srgb, var(--pane-accent) 55%, rgba(255, 255, 255, 0.1));
+}
+
+/* the border is an overlay so the header can't paint over it
+   (this replaces the old pixel corner brackets) */
+.pane::after,
+.pane.is-active::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+  border-radius: inherit;
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--frame);
+  animation: none;
+}
+
+.pane-header,
+.pane.is-active .pane-header {
+  height: 40px;
+  padding: 0 8px 0 10px;
+  background: rgb(15 15 20 / min(1, calc(var(--glass) + 0.12)));
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+
+.pane.is-active .pane-header {
+  background: color-mix(in srgb, var(--pane-accent) 7%, rgb(15 15 20 / min(1, calc(var(--glass) + 0.12))));
+}
+
+.pane-id {
+  gap: 10px;
+}
+
+.pane-mascot {
+  width: 26px;
+  height: 26px;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-sm);
+  background: var(--fill-2);
+}
+
+.pane-name {
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--t-2);
+}
+
+.pane.is-active .pane-name {
+  color: #fff;
+}
+
+/* the agent becomes a small chip */
+.pane-agent,
+.pane.is-active .pane-agent {
+  padding: 3px 8px;
+  border-radius: var(--r-xs);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--t-3);
+  background: var(--fill-2);
+}
+
+.pane-key {
+  opacity: 0;
+}
+
+.pane:hover .pane-key {
+  opacity: 1;
+}
+
+.pane-actions .icon-btn {
+  width: 28px;
+  height: 28px;
+}
+
+.pane-body {
+  padding: 10px 6px 6px 14px;
+}
+
+.pane-footer {
+  height: 28px;
+  padding: 0 12px;
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--t-4);
+  box-shadow: inset 0 1px 0 var(--line);
+}
+
+.pane-footer-status .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+/* ---------------- modals ---------------- */
+
+.modal-backdrop {
+  background: rgba(3, 3, 6, 0.6);
+  backdrop-filter: none;
+}
+
+.modal {
+  border-radius: var(--r-xl);
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--line-strong), 0 40px 100px -20px rgba(0, 0, 0, 0.8);
+  overflow: hidden;
+}
+
+.modal-head {
+  padding: 20px 20px 16px 24px;
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+
+.modal-title {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.modal-kicker {
+  margin-bottom: 8px;
+}
+
+.modal-body {
+  padding: 20px 24px 24px;
+  gap: 22px;
+}
+
+.ap-scene,
+.ap-theme,
+.ap-font {
+  border-radius: var(--r-md);
+}
+
+.ap-scene-view {
+  border-radius: var(--r-sm);
+}
+
+.ap-theme-swatch {
+  border-radius: var(--r-xs);
+}
+
+.ap-range {
+  border-radius: 999px;
+}
+
+.ap-range::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+
+/* ---------------- landing ---------------- */
+
+.landing-card {
+  border-radius: var(--r-xl);
+  overflow: hidden;
+  background: rgb(14 14 19 / 0.82);
+  backdrop-filter: blur(12px);
+  box-shadow: inset 0 0 0 1px var(--line-strong), 0 30px 80px -24px rgba(0, 0, 0, 0.8);
+}
+
+.landing-list {
+  padding: 8px;
+}
+
+.landing-row {
+  border-radius: var(--r-md);
+  padding: 9px 12px;
+}
+
+.landing-row::before {
+  display: none;
+}
+
+.landing-row:hover {
+  background: var(--fill-2);
+}
+
+.landing-row-name {
+  font-size: 14px;
+}
+
+.landing-row-meta,
+.landing-row-when {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.landing-new {
+  --fc: var(--line);
+  height: 38px;
+  border-radius: var(--r-md);
+  font-size: 13px;
+}
+
+.landing-logo img {
+  border-radius: 22px;
+}
+
+/* ---------------- cinematic grade ----------------
+   A soft vignette over the scene (under all UI): darker corners pull the
+   eye to the centre of the window. Static, no motion. */
+
+.scene-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 85% 75% at 58% 48%, transparent 45%, rgba(0, 0, 0, 0.42) 100%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.22) 0%, transparent 18%, transparent 80%, rgba(0, 0, 0, 0.3) 100%);
+}
+
+/* ---------------- pixel type ----------------
+   With the "Pixel" interface font (the default) the chrome speaks the same
+   language as the wordmark, emblems and mascots: names and headings are
+   set in Tiny5 and section labels in Silkscreen, both sized from dpr.ts so
+   every font pixel lands on whole device pixels (no blur). Running text,
+   meta and chips stay in Geist for legibility; the terminal keeps
+   JetBrains Mono. */
+
+:root {
+  --font-name: 'Tiny5', 'Silkscreen', monospace;
+}
+
+:root[data-ui-font='pixel'] .ws-name,
+:root[data-ui-font='pixel'] .pane-row-name,
+:root[data-ui-font='pixel'] .pane-name,
+:root[data-ui-font='pixel'] .tb-crumb-name,
+:root[data-ui-font='pixel'] .landing-row-name,
+:root[data-ui-font='pixel'] .modal-title,
+:root[data-ui-font='pixel'] .agent-card-name,
+:root[data-ui-font='pixel'] .ap-scene-name,
+:root[data-ui-font='pixel'] .ap-theme-name {
+  font-family: var(--font-name);
+  font-size: var(--pf-name, 14.4px);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  -webkit-font-smoothing: none;
+}
+
+:root[data-ui-font='pixel'] .px-label:not(.pane-agent),
+:root[data-ui-font='pixel'] .modal-kicker,
+:root[data-ui-font='pixel'] .sb-title {
+  font-family: var(--font-name);
+  font-size: var(--pf-small, 12.8px);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  -webkit-font-smoothing: none;
+}
+
+:root[data-ui-font='pixel'] .sb-title,
+:root[data-ui-font='pixel'] .modal-kicker {
+  color: var(--t-3);
+}
+
+/* Tiny5 has a small x-height: keep the Geist detail beside a name smaller */
+:root[data-ui-font='pixel'] .pane-row-agent {
+  font-size: 11.5px;
+}
+
+/* ---------------- cinema ----------------
+   The scene is the picture; the UI sits on it like titles on a film
+   frame. No panels, boxes, outlines or bars: the title bar and sidebar
+   are only soft dark scrims fading into the scene, selection is shown by
+   light (brighter type and a small accent pixel), and each pane is one
+   borderless slab of dark glass (--glass) with its header and footer
+   floating inside it. */
+
+:root {
+  --cine-ink: rgba(4, 4, 7, 1);
+}
+
+/* chrome: scrims, not surfaces */
+.title-bar {
+  background: linear-gradient(180deg, rgba(4, 4, 7, 0.78) 0%, rgba(4, 4, 7, 0.35) 70%, rgba(4, 4, 7, 0) 100%);
+  box-shadow: none;
+}
+
+.sidebar {
+  background: linear-gradient(90deg, rgba(4, 4, 7, 0.9) 0%, rgba(4, 4, 7, 0.82) 55%, rgba(4, 4, 7, 0.45) 85%, rgba(4, 4, 7, 0) 100%);
+  box-shadow: none;
+}
+
+.sb-head,
+.sb-foot {
+  background: none;
+  box-shadow: none;
+}
+
+.sidebar {
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.9);
+}
+
+.sb-head .icon-btn,
+.sb-foot .icon-btn,
+.sb-zoom-value {
+  color: var(--t-4);
+  background: none;
+  box-shadow: none;
+}
+
+.sb-count,
+.ws-count,
+.pane-row-key {
+  color: var(--t-5);
+}
+
+/* rows: no boxes, selection is light */
+.ws-card,
+.ws-card:hover,
+.ws-card.is-active,
+.pane-row,
+.pane-row:hover,
+.pane-row.is-active {
+  background: none;
+  box-shadow: none;
+}
+
+.ws-card .ws-name,
+.pane-row .pane-row-name {
+  color: var(--t-4);
+  transition: color 0.18s ease;
+}
+
+.ws-card:hover .ws-name,
+.pane-row:hover .pane-row-name {
+  color: var(--t-2);
+}
+
+.ws-card.is-active .ws-name,
+.pane-row.is-active .pane-row-name {
+  color: #fff;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.8);
+}
+
+.ws-card .ws-icon {
+  background-color: transparent;
+  box-shadow: none;
+  opacity: 0.55;
+  transition: opacity 0.18s ease;
+}
+
+.ws-card:hover .ws-icon,
+.ws-card.is-active .ws-icon {
+  opacity: 1;
+}
+
+/* the accent pixel marking what's selected */
+.ws-card.is-active::after,
+.pane-row.is-active::after {
+  content: '';
+  position: absolute;
+  left: -2px;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin-top: -2px;
+  background: var(--gold);
+  image-rendering: pixelated;
+}
+
+.pane-row.is-active::after {
+  left: -14px;
+  background: var(--row-accent);
+}
+
+.pane-row.is-active::before {
+  display: none;
+}
+
+.pane-tree::before {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.pane-row-agent,
+.pane-row.is-active .pane-row-agent {
+  color: var(--t-5);
+}
+
+.ws-actions,
+.ws-card.is-active .ws-actions {
+  background: linear-gradient(90deg, transparent, rgba(4, 4, 7, 0.92) 14px);
+}
+
+/* panes: one borderless slab of dark glass */
+.pane,
+.pane.is-active {
+  border-radius: 14px;
+  background: rgb(5 5 8 / var(--glass));
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.75);
+}
+
+.pane::after,
+.pane.is-active::after {
+  box-shadow: none;
+}
+
+.pane-header,
+.pane.is-active .pane-header,
+.pane-body,
+.pane-footer {
+  background: none;
+  box-shadow: none;
+}
+
+.pane-mascot,
+.pane-agent,
+.pane.is-active .pane-agent {
+  background: none;
+  box-shadow: none;
+}
+
+.pane-agent,
+.pane.is-active .pane-agent {
+  padding: 0;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--t-5);
+}
+
+.pane-name {
+  color: var(--t-4);
+}
+
+.pane.is-active .pane-name {
+  color: #fff;
+}
+
+.pane .pane-mascot {
+  opacity: 0.55;
+}
+
+.pane.is-active .pane-mascot {
+  opacity: 1;
+}
+
+.pane-footer {
+  color: var(--t-5);
+}
+
+/* a deeper grade on the scene */
+.scene-vignette {
+  background:
+    radial-gradient(ellipse 80% 70% at 56% 50%, transparent 40%, rgba(0, 0, 0, 0.55) 100%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.3) 0%, transparent 16%, transparent 82%, rgba(0, 0, 0, 0.4) 100%);
+}

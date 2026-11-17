@@ -1,14 +1,55 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useRef } from 'react'
 import { Icon } from './pixel/Sprite'
 import { useUiStore } from '../store/uiStore'
 import { useSettingsStore, FONT_MIN, FONT_MAX } from '../store/settingsStore'
-import { THEMES, UI_FONTS } from '../utils/themes'
+import { UI_FONTS } from '../utils/themes'
 import { playSound } from '../utils/sound'
+import ScenePreview from '../scene/ScenePreview'
+import { SCENES, QUIET } from '../scene/scenes'
+
+/** Shrink a picked image to a small JPEG so it can live in the settings file. */
+function toSceneImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file)
+    const img = new Image()
+    img.onload = () => {
+      const k = Math.min(1, 720 / Math.max(img.naturalWidth, img.naturalHeight))
+      const c = document.createElement('canvas')
+      c.width = Math.round(img.naturalWidth * k)
+      c.height = Math.round(img.naturalHeight * k)
+      c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
+      URL.revokeObjectURL(url)
+      resolve(c.toDataURL('image/jpeg', 0.86))
+    }
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('unreadable image')) }
+    img.src = url
+  })
+}
 
 const AppearanceModal: React.FC = () => {
   const open = useUiStore((s) => s.modal?.type === 'appearance')
   const closeModal = useUiStore((s) => s.closeModal)
   const s = useSettingsStore()
+  const fileRef = useRef<HTMLInputElement>(null)
+
+  const pickScene = (id: string) => {
+    const def = SCENES.find((d) => d.id === id)
+    if (def?.mode === 'photo' && !s.sceneImage) { fileRef.current?.click(); return }
+    s.setScene(id)
+    if (def?.theme) s.setTheme(def.theme)
+    playSound('select')
+  }
+
+  const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    try {
+      s.setSceneImage(await toSceneImage(file))
+      s.setScene('photo')
+      playSound('select')
+    } catch {}
+  }
 
   useEffect(() => {
     if (!open) return
@@ -34,22 +75,87 @@ const AppearanceModal: React.FC = () => {
 
         <div className="modal-body">
           <section className="ap-section">
-            <span className="px-label">Theme</span>
-            <div className="ap-themes">
-              {THEMES.map((t) => (
+            <span className="px-label">Scene</span>
+            <div className="ap-scenes">
+              <button
+                className={`px ap-scene${s.scene === QUIET ? ' on' : ''}`}
+                onClick={() => { s.setScene(QUIET); playSound('select') }}
+                data-sound="none"
+              >
+                <span className="ap-scene-view ap-scene-quiet" />
+                <span className="ap-scene-text">
+                  <span className="ap-scene-name">Quiet</span>
+                  <span className="ap-scene-blurb">No scene, just the dark</span>
+                </span>
+              </button>
+              {SCENES.map((d) => (
                 <button
-                  key={t.id}
-                  className={`px ap-theme${s.theme === t.id ? ' on' : ''}`}
-                  style={{ '--sa': t.gradA, '--sb': t.gradB, '--sc': t.accent } as React.CSSProperties}
-                  onClick={() => { s.setTheme(t.id); playSound('select') }}
+                  key={d.id}
+                  className={`px ap-scene${s.scene === d.id ? ' on' : ''}`}
+                  onClick={() => pickScene(d.id)}
                   data-sound="none"
                 >
-                  <span className="ap-theme-swatch">
-                    {s.theme === t.id && <Icon name="check" pixel={1.25} />}
+                  <span className="ap-scene-view">
+                    {d.mode === 'photo' && !s.sceneImage
+                      ? <span className="ap-scene-empty"><Icon name="plus" pixel={1.25} /></span>
+                      : <ScenePreview sceneId={d.id} image={s.sceneImage} intensity={s.sceneIntensity} />}
                   </span>
-                  <span className="ap-theme-name">{t.label}</span>
+                  <span className="ap-scene-text">
+                    <span className="ap-scene-name">{d.label}</span>
+                    <span className="ap-scene-blurb">{d.blurb}</span>
+                  </span>
+                  {d.mode === 'photo' && s.sceneImage && (
+                    <span
+                      className="ap-scene-change"
+                      role="button"
+                      onClick={(e) => { e.stopPropagation(); fileRef.current?.click() }}
+                    >
+                      Change
+                    </span>
+                  )}
                 </button>
               ))}
+            </div>
+            <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
+            <div className="ap-scene-controls">
+              <div className="px seg" role="radiogroup" aria-label="Scene style">
+                {(['pixels', 'dots'] as const).map((st) => (
+                  <button
+                    key={st}
+                    role="radio"
+                    aria-checked={s.sceneStyle === st}
+                    className={`px seg-btn${s.sceneStyle === st ? ' on' : ''}`}
+                    data-sound="toggle"
+                    onClick={() => s.setSceneStyle(st)}
+                  >
+                    {st === 'pixels' ? 'Pixels' : 'Dots'}
+                  </button>
+                ))}
+              </div>
+              <label className="ap-slider">
+                <span>Light</span>
+                <input
+                  className="ap-range"
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={Math.round(s.sceneIntensity * 100)}
+                  onChange={(e) => s.setSceneIntensity(Number(e.target.value) / 100)}
+                  style={{ '--fill': `${Math.round(s.sceneIntensity * 100)}%` } as React.CSSProperties}
+                />
+              </label>
+              <label className="ap-slider">
+                <span>Glass</span>
+                <input
+                  className="ap-range"
+                  type="range"
+                  min={35}
+                  max={100}
+                  value={Math.round(s.paneGlass * 100)}
+                  onChange={(e) => s.setPaneGlass(Number(e.target.value) / 100)}
+                  style={{ '--fill': `${Math.round(((s.paneGlass - 0.35) / 0.65) * 100)}%` } as React.CSSProperties}
+                />
+              </label>
             </div>
           </section>
 

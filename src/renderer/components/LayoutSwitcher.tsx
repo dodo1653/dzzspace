@@ -31,7 +31,7 @@ const LayoutSwitcher: React.FC = () => {
             title={`${p.label}  (Ctrl+Shift+L cycles)`}
             onClick={() => { if (!on) { setLayout(p.value); playLayoutChange() } }}
           >
-            <LayoutGlyph layout={p.value} pixel={1.25} />
+            <LayoutGlyph layout={p.value} pixel={1} />
           </button>
         )
       })}

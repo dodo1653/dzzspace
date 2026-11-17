@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { WorkspaceIcon, WorkspaceIconPicker } from './WorkspaceIcon'
+import { WorkspaceIcon, WorkspaceIconPicker, workspaceLook } from './WorkspaceIcon'
 import ShellNameTag from './ShellNameTag'
 import { useWorkspaceStore } from '../store/workspaceStore'
 import { useSettingsStore, FONT_DEFAULT } from '../store/settingsStore'
@@ -7,7 +7,6 @@ import { useActivityStore } from '../store/activityStore'
 import { useUiStore } from '../store/uiStore'
 import { Icon } from './pixel/Sprite'
 import { Mascot, ActivityBadge, paneIdentity } from './Mascot'
-import { prettyPath } from './PaneFooter'
 import { Workspace } from '../types'
 import { SHORTCUT_HINTS } from '../utils/shortcuts'
 import { playClick, playSwitch, playDelete, playSound } from '../utils/sound'
@@ -17,6 +16,12 @@ const WorkspaceCard: React.FC<{ ws: Workspace; active: boolean }> = ({ ws, activ
   const deleteWorkspace = useWorkspaceStore((s) => s.deleteWorkspace)
   const renameWorkspace = useWorkspaceStore((s) => s.renameWorkspace)
   const openModal = useUiStore((s) => s.openModal)
+  // the loudest thing happening in this workspace's panes, while you're elsewhere
+  const activity = useActivityStore((s) => {
+    if (active) return 'idle'
+    const acts = ws.panes.map((p) => s.byPane[p.id] ?? 'idle')
+    return acts.includes('bell') ? 'bell' : acts.includes('done') ? 'done' : acts.includes('busy') ? 'busy' : 'idle'
+  })
   const [renaming, setRenaming] = useState(false)
   const [draft, setDraft] = useState(ws.name)
   const [armed, setArmed] = useState(false)
@@ -80,11 +85,14 @@ const WorkspaceCard: React.FC<{ ws: Workspace; active: boolean }> = ({ ws, activ
         ) : (
           <span className="ws-name">{ws.name}</span>
         )}
-        <span className="ws-meta" title={ws.cwd}>
-          {ws.panes.length} {ws.panes.length === 1 ? 'pane' : 'panes'}
-          {folder && <><span className="ws-meta-sep">/</span>{folder}</>}
-        </span>
+        {active && folder && folder.toLowerCase() !== ws.name.toLowerCase() && <span className="ws-meta" title={ws.cwd}>{folder}</span>}
       </div>
+      {activity === 'idle' && !renaming && <span className="ws-count">{ws.panes.length}</span>}
+      {activity !== 'idle' && !renaming && (
+        <span className="ws-activity" style={{ '--h': workspaceLook(ws).hue } as React.CSSProperties}>
+          <ActivityBadge activity={activity} label={false} />
+        </span>
+      )}
       {!renaming && (
         <div className="ws-actions" onClick={(e) => e.stopPropagation()}>
           <button className="px icon-btn" title="Rename" onClick={() => { setDraft(ws.name); setRenaming(true); playClick() }}>
@@ -106,19 +114,11 @@ const PaneList: React.FC<{ ws: Workspace }> = ({ ws }) => {
   const activePaneId = useWorkspaceStore((s) => s.activePaneId)
   const setActivePane = useWorkspaceStore((s) => s.setActivePane)
   const activity = useActivityStore((s) => s.byPane)
-  const openModal = useUiStore((s) => s.openModal)
   const setRenaming = useUiStore((s) => s.setRenaming)
   const renamePane = useWorkspaceStore((s) => s.renamePane)
 
   return (
-    <div className="sb-section">
-      <div className="sb-section-head">
-        <span className="px-label">Panes</span>
-        <button className="px btn btn-ghost sb-loadout-btn" onClick={() => { openModal({ type: 'loadout', mode: 'edit', workspaceId: ws.id }) }}>
-          <Icon name="gear" pixel={1} />
-          Loadout
-        </button>
-      </div>
+    <div className="pane-tree">
       <div className="pane-list">
         {ws.panes.map((p, i) => {
           const id = paneIdentity(p)
@@ -174,8 +174,6 @@ const Sidebar: React.FC = () => {
   const openModal = useUiStore((s) => s.openModal)
   const [showKeys, setShowKeys] = useState(false)
 
-  const active = workspaces.find((w) => w.id === activeId)
-
   return (
     <aside className="sidebar">
       <div className="sb-head">
@@ -191,15 +189,13 @@ const Sidebar: React.FC = () => {
 
       <div className="sb-scroll">
         <div className="ws-list">
-          {workspaces.map((ws) => <WorkspaceCard key={ws.id} ws={ws} active={ws.id === activeId} />)}
+          {workspaces.map((ws) => (
+            <React.Fragment key={ws.id}>
+              <WorkspaceCard ws={ws} active={ws.id === activeId} />
+              {ws.id === activeId && ws.panes.length > 0 && <PaneList ws={ws} />}
+            </React.Fragment>
+          ))}
         </div>
-        {active && active.panes.length > 0 && <PaneList ws={active} />}
-        {active?.cwd && (
-          <div className="sb-path" title={active.cwd}>
-            <Icon name="folder" pixel={1} />
-            <span>{prettyPath(active.cwd)}</span>
-          </div>
-        )}
       </div>
 
       {showKeys && (
