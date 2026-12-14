@@ -1,6 +1,6 @@
 {
   "name": "dzzspace",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "description": "Premium multi-terminal desktop workspace — grid-based PowerShell terminals with ultra-aesthetic UI.",
   "main": "./out/main/index.js",
   "scripts": {

@@ -404,3 +404,49 @@
   overflow: auto;
   user-select: text;
 }
+
+/* ---- sidebar slide (see App.tsx): layout snaps once, motion is transforms ---- */
+.sidebar-wrap {
+  transition: none;
+}
+
+.workspace-view.sb-slide-in .sidebar {
+  animation: sb-slide-in 220ms var(--ease-out);
+}
+
+.workspace-view.sb-slide-in .grid-shell {
+  animation: grid-from-left 220ms var(--ease-out);
+}
+
+/* sliding out: the column is already 0 wide, so let the sidebar show over the grid while it leaves */
+.workspace-view.sb-slide-out .sidebar-wrap {
+  overflow: visible;
+}
+
+.workspace-view.sb-slide-out .sidebar {
+  animation: sb-slide-out 220ms var(--ease-out) forwards;
+}
+
+.workspace-view.sb-slide-out .grid-shell {
+  animation: grid-from-right 220ms var(--ease-out);
+}
+
+@keyframes sb-slide-in {
+  from { transform: translateX(-100%); }
+  to { transform: none; }
+}
+
+@keyframes sb-slide-out {
+  from { transform: none; }
+  to { transform: translateX(-100%); }
+}
+
+@keyframes grid-from-left {
+  from { transform: translateX(calc(-1 * var(--sidebar-w))); }
+  to { transform: none; }
+}
+
+@keyframes grid-from-right {
+  from { transform: translateX(var(--sidebar-w)); }
+  to { transform: none; }
+}

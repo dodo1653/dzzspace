@@ -1,6 +1,6 @@
 [package]
 name = "dzzspace"
-version = "2.5.0"
+version = "2.7.0"
 description = "Premium multi-terminal desktop workspace"
 edition = "2021"
 rust-version = "1.77.2"

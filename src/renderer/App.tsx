@@ -1,4 +1,4 @@
-import React, { Component } from 'react'
+import React, { Component, useEffect, useRef, useState } from 'react'
 import SideRays from './components/SideRays'
 import SceneBackdrop from './scene/SceneBackdrop'
 import { QUIET } from './scene/scenes'
@@ -36,6 +36,19 @@ const App: React.FC = () => {
   const sidebarVisible = useSettingsStore((s) => s.sidebarVisible)
   const scene = useSettingsStore((s) => s.scene)
 
+  // The sidebar's slide runs on transforms: the layout (and so every terminal)
+  // changes size once, at the start, and the sidebar and grid glide from
+  // where they were. Animating the width instead reflowed the terminals on
+  // every frame, which is what flickered.
+  const [slide, setSlide] = useState<'' | 'in' | 'out'>('')
+  const firstRender = useRef(true)
+  useEffect(() => {
+    if (firstRender.current) { firstRender.current = false; return }
+    setSlide(sidebarVisible ? 'in' : 'out')
+    const t = window.setTimeout(() => setSlide(''), 260)
+    return () => window.clearTimeout(t)
+  }, [sidebarVisible])
+
   useKeyboard()
 
   return (
@@ -66,7 +79,7 @@ const App: React.FC = () => {
 
         {view === 'landing' && <LandingScreen />}
 
-        <div className="workspace-view" style={{ display: view === 'workspace' ? 'flex' : 'none' }}>
+        <div className={`workspace-view${slide ? ` sb-slide-${slide}` : ''}`} style={{ display: view === 'workspace' ? 'flex' : 'none' }}>
           <div className={`sidebar-wrap${sidebarVisible ? '' : ' collapsed'}`}>
             <Sidebar />
           </div>
