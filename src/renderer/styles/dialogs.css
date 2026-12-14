@@ -1,0 +1,632 @@
+/* =====================================================================
+   Dialogs and popovers (2.6): Appearance, the agent loadout / new
+   workspace, the workspace icon picker and the shortcuts panel share one
+   calm, compact structure. A single-line header, a scrolling body, setting
+   rows grouped on a faint plate with hairline dividers (label left,
+   control right, value readout), small precise type, and the theme colour
+   only on what is selected.
+   ===================================================================== */
+
+/* ---------------- shell ---------------- */
+
+.modal.dlg,
+.px.modal.dlg {
+  width: min(640px, calc(100vw - 48px));
+  max-height: min(760px, calc(100vh - 72px));
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgba(14, 14, 16, 0.97);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 32px 90px -24px rgba(0, 0, 0, 0.9);
+}
+
+.modal.appearance.dlg {
+  width: min(660px, calc(100vw - 48px));
+}
+
+.modal.loadout-dlg.dlg {
+  width: min(700px, calc(100vw - 48px));
+}
+
+.dlg-head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+  padding: 0 10px 0 18px;
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.dlg-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--t-1);
+}
+
+.dlg-title-sub {
+  font-weight: 400;
+  color: var(--t-4);
+}
+
+.dlg-title-sub::before {
+  content: '·';
+  margin-right: 8px;
+  color: var(--t-5);
+}
+
+.dlg-head .icon-btn {
+  width: 28px;
+  height: 28px;
+}
+
+.dlg-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 16px 18px 18px;
+}
+
+/* labels are quiet, sentence case */
+.dlg-label,
+:root[data-ui-font] .dlg-label {
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  text-transform: none;
+  color: var(--t-4);
+}
+
+.dlg-group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.dlg-value {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--t-3);
+}
+
+/* ---------------- setting rows ---------------- */
+
+.dlg-list {
+  display: flex;
+  flex-direction: column;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.022);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.dlg-row,
+.dlg-row.field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  margin: 0;
+  padding: 7px 14px;
+}
+
+.dlg-row + .dlg-row {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.dlg-row-label,
+:root[data-ui-font] .dlg-row-label {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  color: var(--t-2);
+}
+
+.dlg-range {
+  flex: none;
+  width: 180px;
+}
+
+.dlg-num {
+  min-width: 38px;
+  text-align: right;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--t-3);
+}
+
+.dlg-seg {
+  flex: none;
+}
+
+.dlg-seg .seg-btn {
+  height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.dlg-stepper {
+  align-items: center;
+}
+
+.dlg-stepper .seg-btn {
+  width: 28px;
+  padding: 0;
+  font-size: 14px;
+}
+
+.dlg-stepper .dlg-num {
+  min-width: 44px;
+  text-align: center;
+  color: var(--t-1);
+}
+
+.dlg-switch {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.14);
+  cursor: pointer;
+  transition: background 0.16s ease;
+}
+
+.dlg-switch i {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  transition: transform 0.16s ease;
+}
+
+.dlg-switch.on {
+  background: var(--gold);
+}
+
+.dlg-switch.on i {
+  transform: translateX(14px);
+}
+
+/* text fields inside rows (new workspace: name, folder) */
+.dlg-row .px-field {
+  flex: none;
+  width: min(380px, 62%);
+  height: 32px;
+  border-radius: 8px;
+}
+
+/* ---------------- scene grid ---------------- */
+
+.sc-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px 8px;
+}
+
+.sc-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sc-thumb {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 10;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #08080a;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07);
+  transition: box-shadow 0.14s ease;
+}
+
+.sc-thumb canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sc-thumb-quiet {
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.07) 1px, transparent 1.5px) 0 0 / 8px 8px,
+    #070708;
+}
+
+.sc-thumb-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--t-4);
+}
+
+.sc-tile:hover .sc-thumb {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+
+.sc-tile.on .sc-thumb {
+  box-shadow: 0 0 0 1.5px var(--gold), 0 0 0 4px color-mix(in srgb, var(--gold) 18%, transparent);
+}
+
+.sc-name,
+:root[data-ui-font] .sc-name {
+  padding-left: 1px;
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  color: var(--t-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sc-tile:hover .sc-name {
+  color: var(--t-2);
+}
+
+.sc-tile.on .sc-name {
+  color: var(--t-1);
+}
+
+.sc-change {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  color: var(--t-1);
+  background: rgba(0, 0, 0, 0.65);
+}
+
+/* ---------------- agent loadout ---------------- */
+
+.loadout-dlg .loadout {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.loadout-dlg .loadout-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+}
+
+.loadout-dlg .loadout-row .seg-btn {
+  height: 26px;
+  gap: 5px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.loadout-dlg .hint {
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+  color: var(--t-5);
+}
+
+.loadout-dlg .hotbar {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.loadout-dlg .hotbar-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.loadout-dlg .hotbar-slot,
+.loadout-dlg .px.hotbar-slot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  transition: box-shadow 0.14s ease, background 0.14s ease;
+}
+
+.loadout-dlg .hotbar-slot:hover {
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+.loadout-dlg .hotbar-slot.sel,
+.loadout-dlg .px.hotbar-slot.sel {
+  background: color-mix(in srgb, var(--gold) 8%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--gold), 0 0 0 3px color-mix(in srgb, var(--gold) 15%, transparent);
+}
+
+.loadout-dlg .hotbar-num {
+  position: absolute;
+  top: 3px;
+  left: 5px;
+  font-family: var(--font-ui);
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--t-4);
+}
+
+.loadout-dlg .hotbar-slot.sel .hotbar-num {
+  color: var(--gold);
+}
+
+.loadout-dlg .hotbar-name,
+:root[data-ui-font] .loadout-dlg .hotbar-name {
+  max-width: 52px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  color: var(--t-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.loadout-dlg .inventory {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px 4px;
+  margin: -4px -6px 0;
+}
+
+.loadout-dlg .agent-card,
+.loadout-dlg .px.agent-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  text-align: left;
+  transition: background 0.12s ease;
+}
+
+.loadout-dlg .agent-card:hover {
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.loadout-dlg .agent-card.used,
+.loadout-dlg .px.agent-card.used {
+  background: color-mix(in srgb, var(--gold) 9%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 30%, transparent);
+}
+
+.loadout-dlg .agent-card.missing {
+  opacity: 0.5;
+}
+
+.loadout-dlg .agent-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.loadout-dlg .agent-card-name,
+:root[data-ui-font] .loadout-dlg .agent-card-name {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  color: var(--t-1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.loadout-dlg .agent-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  color: var(--t-4);
+  white-space: nowrap;
+}
+
+.loadout-dlg .agent-card-meta .dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+
+.loadout-dlg .agent-card-count {
+  margin-left: auto;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--gold);
+}
+
+.loadout-dlg .custom-cmd,
+.loadout-dlg .px.custom-cmd {
+  height: 36px;
+  border-radius: 8px;
+}
+
+.loadout-dlg .custom-cmd input {
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+}
+
+.loadout-dlg .custom-cmd-add {
+  height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.loadout-dlg .loadout-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+  padding-top: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.loadout-dlg .loadout-summary {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--t-4);
+}
+
+.loadout-dlg .loadout-note {
+  margin-bottom: 2px;
+  font-family: var(--font-ui);
+  color: var(--t-3);
+}
+
+.loadout-dlg .btn {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* ---------------- workspace icon picker ---------------- */
+
+.ws-picker,
+.px.ws-picker {
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(16, 16, 18, 0.98);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 20px 50px -14px rgba(0, 0, 0, 0.9);
+}
+
+.ws-picker-label {
+  display: block;
+  margin: 2px 2px 8px;
+}
+
+.ws-picker-grid {
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.ws-picker-emblem,
+.ws-picker-emblem.on {
+  border-radius: 8px;
+}
+
+.ws-picker-emblem.on {
+  background: color-mix(in srgb, var(--gold) 10%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--gold);
+}
+
+.ws-picker-hues {
+  gap: 8px;
+  padding: 0 2px 2px;
+}
+
+.ws-picker-hue {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+}
+
+.ws-picker-hue.on {
+  box-shadow: 0 0 0 2px rgba(16, 16, 18, 1), 0 0 0 3.5px var(--t-1);
+}
+
+/* ---------------- shortcuts panel ---------------- */
+
+.sb-keys,
+.px.sb-keys {
+  padding: 8px 6px 6px;
+  border-radius: 12px;
+  background: rgba(16, 16, 18, 0.98);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 20px 50px -14px rgba(0, 0, 0, 0.9);
+}
+
+.sb-keys-head {
+  padding: 2px 8px 6px;
+}
+
+.sb-key-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  color: var(--t-2);
+}
+
+.sb-key-row:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.sb-key-combo {
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--t-3);
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+
+.sb-keys .sb-key-row {
+  height: 26px;
+  min-height: 0;
+  margin: 0;
+  font-size: 12px;
+}

@@ -51,29 +51,29 @@ const LoadoutModal: React.FC = () => {
 
   return (
     <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) closeModal() }}>
-      <div className="px modal" role="dialog" aria-modal="true">
-        <div className="modal-head">
-          <div>
-            <div className="px-label modal-kicker">{editing ? 'Agent loadout' : 'New workspace'}</div>
-            <div className="modal-title">{editing ? editing.name : 'Set up a workspace'}</div>
-          </div>
+      <div className="px modal loadout-dlg dlg" role="dialog" aria-modal="true" aria-label={editing ? 'Agent loadout' : 'New workspace'}>
+        <header className="dlg-head">
+          <span className="dlg-title">
+            {editing ? 'Agent loadout' : 'New workspace'}
+            {editing && <span className="dlg-title-sub">{editing.name}</span>}
+          </span>
           <button className="px icon-btn" onClick={closeModal} title="Close (Esc)">
-            <Icon name="close" pixel={1.25} />
+            <Icon name="close" pixel={1} />
           </button>
-        </div>
+        </header>
 
-        <div className="modal-body">
+        <div className="dlg-body">
           {!editing && (
-            <div className="modal-fields">
-              <label className="field">
-                <span className="px-label">Name</span>
+            <div className="dlg-group dlg-list">
+              <label className="dlg-row field">
+                <span className="dlg-row-label">Name</span>
                 <span className="px px-field">
                   <Icon name="terminal" pixel={1} />
                   <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={`workspace-${workspaces.length + 1}`} spellCheck={false} />
                 </span>
               </label>
-              <div className="field">
-                <span className="px-label">Folder</span>
+              <div className="dlg-row field">
+                <span className="dlg-row-label">Folder</span>
                 <span className={`px px-field clickable${dir ? '' : ' empty'}`} onClick={browse} role="button">
                   <Icon name="folder" pixel={1} />
                   <span className="field-path">{dir || 'Choose a folder…'}</span>

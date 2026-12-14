@@ -83,6 +83,7 @@ export const WorkspaceIconPicker: React.FC<{ ws: Workspace; onClose: () => void 
 
   return (
     <div ref={ref} className="px ws-picker" onClick={(e) => e.stopPropagation()}>
+      <span className="dlg-label ws-picker-label">Icon</span>
       <div className="ws-picker-grid">
         {EMBLEMS.map((name) => (
           <button
@@ -97,6 +98,7 @@ export const WorkspaceIconPicker: React.FC<{ ws: Workspace; onClose: () => void 
           </button>
         ))}
       </div>
+      <span className="dlg-label ws-picker-label">Colour</span>
       <div className="ws-picker-hues">
         {HUES.map((h) => (
           <button
