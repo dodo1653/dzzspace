@@ -119,7 +119,7 @@ const AppearanceModal: React.FC = () => {
             <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
             <div className="ap-scene-controls">
               <div className="px seg" role="radiogroup" aria-label="Scene style">
-                {(['pixels', 'dots'] as const).map((st) => (
+                {(['ascii', 'pixels'] as const).map((st) => (
                   <button
                     key={st}
                     role="radio"
@@ -128,7 +128,7 @@ const AppearanceModal: React.FC = () => {
                     data-sound="toggle"
                     onClick={() => s.setSceneStyle(st)}
                   >
-                    {st === 'pixels' ? 'Pixels' : 'Dots'}
+                    {st === 'ascii' ? 'ASCII' : 'Pixels'}
                   </button>
                 ))}
               </div>

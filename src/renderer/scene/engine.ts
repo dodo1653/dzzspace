@@ -1,13 +1,15 @@
 // Turns a scene's low-resolution painting into the backdrop. The scene is
 // drawn with one canvas pixel per cell, uploaded as a texture, and a
-// fragment shader shades every cell either as a crisp pixel block (ordered
-// dither onto a five-colour ramp, hairline gaps between blocks) or as a
-// halftone dot whose size follows the light. A CPU path does the same
-// pixel shading for the appearance previews and for machines without WebGL.
+// fragment shader shades it as crisp pixel blocks (ordered dither onto a
+// five-colour ramp, hairline gaps between blocks), as halftone dots whose
+// size follows the light, or as ASCII art: every glyph-sized cell picks a
+// character by how much ink it carries, from a density ramp rendered once
+// into an atlas, and is coloured along a smooth blend of the ramp. A CPU
+// path does the pixel shading for previews and machines without WebGL.
 
 import type { SceneDef, SceneInstance } from './scenes'
 
-export type SceneStyle = 'pixels' | 'dots'
+export type SceneStyle = 'ascii' | 'pixels' | 'dots'
 
 export interface SceneOptions {
   style: SceneStyle
@@ -15,9 +17,28 @@ export interface SceneOptions {
   intensity: number
 }
 
-/** CSS pixels per cell */
+/** CSS pixels per cell (for ASCII: the glyph width; glyphs are GLYPH_ASPECT times taller) */
 export function cellCss(style: SceneStyle): number {
-  return style === 'dots' ? 6 : 4
+  return style === 'dots' ? 6 : style === 'ascii' ? 6 : 4
+}
+
+const GLYPH_ASPECT = 1.75
+
+// characters from empty to full, ordered by how much ink they carry
+const ASCII_RAMP = " .'`^,:;Il!i><~+_-?][}{1)(|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$"
+
+/** the ramp drawn once into a strip, one glyph cell per character, white on clear */
+function buildAtlas(cw: number, ch: number): HTMLCanvasElement {
+  const c = document.createElement('canvas')
+  c.width = cw * ASCII_RAMP.length
+  c.height = ch
+  const g = c.getContext('2d')!
+  g.fillStyle = '#fff'
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  g.font = `600 ${Math.round(ch * 0.82)}px "JetBrains Mono", Consolas, monospace`
+  for (let i = 0; i < ASCII_RAMP.length; i++) g.fillText(ASCII_RAMP[i], i * cw + cw / 2, ch * 0.54)
+  return c
 }
 
 type RGB = [number, number, number]
@@ -25,6 +46,12 @@ type RGB = [number, number, number]
 function hexRgb(hex: string): RGB {
   const n = hex.replace('#', '')
   return [parseInt(n.slice(0, 2), 16) / 255, parseInt(n.slice(2, 4), 16) / 255, parseInt(n.slice(4, 6), 16) / 255]
+}
+
+/** pull a colour toward its own grey (matches neutral() in the shader) */
+function neutralRgb(c: RGB, k: number): RGB {
+  const l = c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114
+  return [c[0] + (l - c[0]) * k, c[1] + (l - c[1]) * k, c[2] + (l - c[2]) * k]
 }
 
 const gainOf = (intensity: number) => 0.55 + 0.75 * intensity
@@ -41,7 +68,7 @@ function bayer4(x: number, y: number): number {
 
 /** CPU version of the pixel shading, no gaps (the canvas is scaled up pixelated) */
 export function shadePixels(src: Uint8ClampedArray, out: Uint8ClampedArray, W: number, H: number, def: SceneDef, intensity: number) {
-  const ramp = def.ramp.map(hexRgb)
+  const ramp = def.ramp.map(hexRgb).map((c, i) => (i < 2 ? neutralRgb(c, i === 0 ? 0.9 : 0.55) : c))
   const accent = hexRgb(def.accent)
   const gain = gainOf(intensity)
   const bright = brightOf(intensity)
@@ -99,21 +126,65 @@ uniform float u_photo;
 uniform float u_gain;
 uniform float u_bright;
 uniform float u_time;
+uniform float u_ascii;
+uniform sampler2D u_atlas;
+uniform vec2 u_glyph;
+uniform float u_glyphs;
 
 float bayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
 float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a) + 0.03125; }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 
+vec3 neutral(vec3 c, float k) { return mix(c, vec3(dot(c, vec3(0.299, 0.587, 0.114))), k); }
+
 vec3 ramp(float i) {
-  if (i < 0.5) return u_r0;
-  if (i < 1.5) return u_r1;
+  if (i < 0.5) return neutral(u_r0, 0.9);
+  if (i < 1.5) return neutral(u_r1, 0.55);
   if (i < 2.5) return u_r2;
   if (i < 3.5) return u_r3;
   return u_r4;
 }
 
+// the ramp as a continuous gradient, for smooth colour
+vec3 rampSmooth(float L) {
+  float x = clamp(L, 0.0, 1.0) * 4.0;
+  vec3 a = ramp(floor(x));
+  vec3 b = ramp(min(4.0, floor(x) + 1.0));
+  return mix(a, b, smoothstep(0.0, 1.0, fract(x)));
+}
+
+vec3 asciiShade(vec2 fc) {
+  vec2 g = floor(fc / u_glyph);
+  // the scene, averaged over the glyph's footprint (linear filtering)
+  vec2 uv = (g + 0.5) * u_glyph / (u_grid * u_cell);
+  vec4 s = texture2D(u_tex, uv);
+  float L = clamp((u_photo > 0.5 ? dot(s.rgb, vec3(0.299, 0.587, 0.114)) : s.r) * u_gain, 0.0, 1.0);
+  // dark areas stay empty, as in hand-made ASCII art; a little noise (not an
+  // ordered pattern) breaks up banding between neighbouring characters
+  float D = smoothstep(0.07, 0.95, L);
+  float n = hash(g) - 0.5;
+  float k = clamp(floor(pow(D, 0.9) * (u_glyphs - 1.0) + 0.5 + n * 0.7), 0.0, u_glyphs - 1.0);
+  vec2 local = fract(fc / u_glyph);
+  float ink = texture2D(u_atlas, vec2((k + local.x) / u_glyphs, local.y)).a;
+  vec3 col = rampSmooth(0.35 + L * 0.75);
+  if (u_photo > 0.5) col = mix(col, s.rgb * 1.25, 0.75);
+  else col = mix(col, u_accent, clamp(s.g * 1.3, 0.0, 0.9));
+  // push the scene's own colour a step further so each theme reads clearly
+  col = clamp(mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, 1.35), 0.0, 1.0);
+  // a faint wash of the glyph's colour behind it, so bright areas glow
+  vec3 base = mix(neutral(u_r0, 0.9), col, 0.05 + 0.2 * L * L);
+  return mix(base, col * (0.95 + 0.75 * L), ink);
+}
+
 void main() {
   vec2 fc = vec2(gl_FragCoord.x, u_res.y - gl_FragCoord.y);
+  if (u_ascii > 0.5) {
+    vec3 a = asciiShade(fc);
+    vec2 sv0 = fc / u_res - 0.5;
+    float vig0 = smoothstep(0.95, 0.25, length(sv0 * vec2(1.0, 0.85)));
+    gl_FragColor = vec4(a * mix(0.55, 1.0, vig0) * u_bright, 1.0);
+    return;
+  }
   vec2 cell = floor(fc / u_cell);
   vec4 s = texture2D(u_tex, (cell + 0.5) / u_grid);
   float th = bayer4(mod(cell, 4.0));
@@ -152,6 +223,7 @@ interface GLState {
   gl: WebGLRenderingContext
   prog: WebGLProgram
   tex: WebGLTexture
+  atlas: WebGLTexture
   u: Record<string, WebGLUniformLocation | null>
 }
 
@@ -185,11 +257,21 @@ function initGL(canvas: HTMLCanvasElement): GLState | null {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
-    const names = ['u_tex', 'u_res', 'u_cell', 'u_grid', 'u_r0', 'u_r1', 'u_r2', 'u_r3', 'u_r4', 'u_accent', 'u_dots', 'u_photo', 'u_gain', 'u_bright', 'u_time']
+    const atlas = gl.createTexture()!
+    gl.activeTexture(gl.TEXTURE1)
+    gl.bindTexture(gl.TEXTURE_2D, atlas)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    gl.activeTexture(gl.TEXTURE0)
+    const names = ['u_tex', 'u_res', 'u_cell', 'u_grid', 'u_r0', 'u_r1', 'u_r2', 'u_r3', 'u_r4', 'u_accent', 'u_dots', 'u_photo', 'u_gain', 'u_bright', 'u_time', 'u_ascii', 'u_atlas', 'u_glyph', 'u_glyphs']
     const u: GLState['u'] = {}
     for (const n of names) u[n] = gl.getUniformLocation(prog, n)
     gl.uniform1i(u.u_tex, 0)
-    return { gl, prog, tex, u }
+    gl.uniform1i(u.u_atlas, 1)
+    gl.uniform1f(u.u_glyphs, ASCII_RAMP.length)
+    return { gl, prog, tex, atlas, u }
   } catch (err) {
     console.warn('[scene] WebGL unavailable, using the CPU path', err)
     return null
@@ -209,6 +291,8 @@ export class SceneRenderer {
   private cssH = 0
   private dpr = 1
   private cellDev = 4
+  private glyphW = 6
+  private glyphH = 10
   private W = 1
   private H = 1
 
@@ -261,12 +345,36 @@ export class SceneRenderer {
     if (this.gls) {
       this.canvas.width = devW
       this.canvas.height = devH
-      this.gls.gl.viewport(0, 0, devW, devH)
+      const { gl, tex } = this.gls
+      gl.viewport(0, 0, devW, devH)
+      // ASCII reads the scene averaged over each glyph; blocks and dots read it raw
+      const filter = this.opts.style === 'ascii' ? gl.LINEAR : gl.NEAREST
+      gl.bindTexture(gl.TEXTURE_2D, tex)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter)
+      if (this.opts.style === 'ascii') this.uploadAtlas()
     } else {
       this.canvas.width = this.W
       this.canvas.height = this.H
       this.outImage = this.out2d ? this.out2d.createImageData(this.W, this.H) : null
     }
+  }
+
+  private uploadAtlas() {
+    if (!this.gls) return
+    this.glyphW = this.cellDev
+    this.glyphH = Math.round(this.cellDev * GLYPH_ASPECT)
+    const { gl, atlas } = this.gls
+    const draw = () => {
+      if (!this.gls) return
+      gl.activeTexture(gl.TEXTURE1)
+      gl.bindTexture(gl.TEXTURE_2D, atlas)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, buildAtlas(this.glyphW, this.glyphH))
+      gl.activeTexture(gl.TEXTURE0)
+    }
+    draw()
+    // redraw once the bundled mono font is ready, if it wasn't yet
+    document.fonts?.load(`600 ${this.glyphH}px "JetBrains Mono"`).then(draw).catch(() => {})
   }
 
   private applyPalette() {
@@ -289,6 +397,8 @@ export class SceneRenderer {
       gl.uniform1f(u.u_cell, this.cellDev)
       gl.uniform2f(u.u_grid, this.W, this.H)
       gl.uniform1f(u.u_dots, this.opts.style === 'dots' ? 1 : 0)
+      gl.uniform1f(u.u_ascii, this.opts.style === 'ascii' ? 1 : 0)
+      gl.uniform2f(u.u_glyph, this.glyphW, this.glyphH)
       gl.uniform1f(u.u_gain, gainOf(this.opts.intensity))
       gl.uniform1f(u.u_bright, brightOf(this.opts.intensity))
       gl.uniform1f(u.u_time, t)

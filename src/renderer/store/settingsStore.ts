@@ -48,9 +48,9 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   soundVolume: 0.7,
   theme: DEFAULT_THEME,
   uiFont: DEFAULT_FONT,
-  fontRev: 2,
+  fontRev: 3,
   scene: 'abyss',
-  sceneStyle: 'pixels',
+  sceneStyle: 'ascii',
   sceneIntensity: 0.7,
   paneGlass: 0.6,
   sceneImage: '',
@@ -93,7 +93,9 @@ async function load() {
       }
       // 2.4: the pixel font became the default; saves still on the old default move to it once
       if ((s.fontRev ?? 0) < 2 && next.uiFont === 'geist') next.uiFont = DEFAULT_FONT
-      next.fontRev = 2
+      // 2.6: scenes default to ASCII; move saves over once (Dots is retired)
+      if ((s.fontRev ?? 0) < 3 || next.sceneStyle === 'dots') next.sceneStyle = 'ascii'
+      next.fontRev = 3
       useSettingsStore.setState(next)
     }
   } catch {}
