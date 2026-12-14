@@ -1,7 +1,8 @@
+// first: under Tauri this builds window.dzz before any store reads from it
+import './tauri-adapter'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
-import { initTauriDzz } from './tauri-adapter'
 import { initPixelUnits } from './utils/dpr'
 import { installClickSounds } from './utils/sound'
 
@@ -29,7 +30,6 @@ import './styles/polish.css'
 import './styles/refine.css'
 import './styles/brand.css'
 
-initTauriDzz()
 initPixelUnits()
 installClickSounds()
 

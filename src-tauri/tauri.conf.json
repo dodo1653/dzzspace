@@ -1,0 +1,37 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "dzzspace",
+  "version": "../package.json",
+  "identifier": "com.dzzspace.app",
+  "build": {
+    "frontendDist": "../out/renderer",
+    "devUrl": "http://localhost:5174",
+    "beforeDevCommand": "npx vite --config vite.tauri.config.ts",
+    "beforeBuildCommand": "npx vite build --config vite.tauri.config.ts"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "dzzspace",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "compression": "lzma"
+      }
+    }
+  }
+}

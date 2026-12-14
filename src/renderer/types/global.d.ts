@@ -33,7 +33,7 @@ declare global {
         set: (key: string, value: unknown) => Promise<void>
       }
       clipboard?: {
-        readText: () => string
+        readText: () => string | Promise<string>
         writeText: (text: string) => void
       }
       cli?: {
