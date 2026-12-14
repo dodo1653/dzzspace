@@ -60,56 +60,51 @@ const AppearanceModal: React.FC = () => {
 
   if (!open) return null
 
+  const current = s.scene === QUIET ? 'Quiet' : SCENES.find((d) => d.id === s.scene)?.label ?? ''
+  const pct = (v: number) => `${Math.round(v * 100)}%`
+
   return (
     <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) closeModal() }}>
-      <div className="px modal appearance" role="dialog" aria-modal="true">
-        <div className="modal-head">
-          <div>
-            <div className="px-label modal-kicker">Appearance</div>
-            <div className="modal-title">Make it yours</div>
-          </div>
+      <div className="px modal appearance dlg" role="dialog" aria-modal="true" aria-label="Appearance">
+        <header className="dlg-head">
+          <span className="dlg-title">Appearance</span>
           <button className="px icon-btn" onClick={closeModal} title="Close (Esc)">
-            <Icon name="close" pixel={1.25} />
+            <Icon name="close" pixel={1} />
           </button>
-        </div>
+        </header>
 
-        <div className="modal-body">
-          <section className="ap-section">
-            <span className="px-label">Scene</span>
-            <div className="ap-scenes">
+        <div className="dlg-body">
+          <section className="dlg-group">
+            <div className="dlg-group-head">
+              <span className="dlg-label">Scene</span>
+              <span className="dlg-value">{current}</span>
+            </div>
+            <div className="sc-grid">
               <button
-                className={`px ap-scene${s.scene === QUIET ? ' on' : ''}`}
+                className={`sc-tile${s.scene === QUIET ? ' on' : ''}`}
                 onClick={() => { s.setScene(QUIET); playSound('select') }}
+                title="No scene, just the dark"
                 data-sound="none"
               >
-                <span className="ap-scene-view ap-scene-quiet" />
-                <span className="ap-scene-text">
-                  <span className="ap-scene-name">Quiet</span>
-                  <span className="ap-scene-blurb">No scene, just the dark</span>
-                </span>
+                <span className="sc-thumb sc-thumb-quiet" />
+                <span className="sc-name">Quiet</span>
               </button>
               {SCENES.map((d) => (
                 <button
                   key={d.id}
-                  className={`px ap-scene${s.scene === d.id ? ' on' : ''}`}
+                  className={`sc-tile${s.scene === d.id ? ' on' : ''}`}
                   onClick={() => pickScene(d.id)}
+                  title={d.blurb}
                   data-sound="none"
                 >
-                  <span className="ap-scene-view">
+                  <span className="sc-thumb">
                     {d.mode === 'photo' && !s.sceneImage
-                      ? <span className="ap-scene-empty"><Icon name="plus" pixel={1.25} /></span>
+                      ? <span className="sc-thumb-empty"><Icon name="plus" pixel={1} /></span>
                       : <ScenePreview sceneId={d.id} image={s.sceneImage} intensity={s.sceneIntensity} />}
                   </span>
-                  <span className="ap-scene-text">
-                    <span className="ap-scene-name">{d.label}</span>
-                    <span className="ap-scene-blurb">{d.blurb}</span>
-                  </span>
+                  <span className="sc-name">{d.label}</span>
                   {d.mode === 'photo' && s.sceneImage && (
-                    <span
-                      className="ap-scene-change"
-                      role="button"
-                      onClick={(e) => { e.stopPropagation(); fileRef.current?.click() }}
-                    >
+                    <span className="sc-change" role="button" onClick={(e) => { e.stopPropagation(); fileRef.current?.click() }}>
                       Change
                     </span>
                   )}
@@ -117,8 +112,12 @@ const AppearanceModal: React.FC = () => {
               ))}
             </div>
             <input ref={fileRef} type="file" accept="image/*" hidden onChange={onFile} />
-            <div className="ap-scene-controls">
-              <div className="px seg" role="radiogroup" aria-label="Scene style">
+          </section>
+
+          <section className="dlg-group dlg-list">
+            <div className="dlg-row">
+              <span className="dlg-row-label">Style</span>
+              <div className="px seg dlg-seg" role="radiogroup" aria-label="Scene style">
                 {(['ascii', 'pixels'] as const).map((st) => (
                   <button
                     key={st}
@@ -132,81 +131,89 @@ const AppearanceModal: React.FC = () => {
                   </button>
                 ))}
               </div>
-              <label className="ap-slider">
-                <span>Light</span>
-                <input
-                  className="ap-range"
-                  type="range"
-                  min={0}
-                  max={100}
-                  value={Math.round(s.sceneIntensity * 100)}
-                  onChange={(e) => s.setSceneIntensity(Number(e.target.value) / 100)}
-                  style={{ '--fill': `${Math.round(s.sceneIntensity * 100)}%` } as React.CSSProperties}
-                />
-              </label>
-              <label className="ap-slider">
-                <span>Glass</span>
-                <input
-                  className="ap-range"
-                  type="range"
-                  min={35}
-                  max={100}
-                  value={Math.round(s.paneGlass * 100)}
-                  onChange={(e) => s.setPaneGlass(Number(e.target.value) / 100)}
-                  style={{ '--fill': `${Math.round(((s.paneGlass - 0.35) / 0.65) * 100)}%` } as React.CSSProperties}
-                />
-              </label>
+            </div>
+
+            <label className="dlg-row">
+              <span className="dlg-row-label">Light</span>
+              <input
+                className="ap-range dlg-range"
+                type="range"
+                min={0}
+                max={100}
+                value={Math.round(s.sceneIntensity * 100)}
+                onChange={(e) => s.setSceneIntensity(Number(e.target.value) / 100)}
+                style={{ '--fill': pct(s.sceneIntensity) } as React.CSSProperties}
+              />
+              <span className="dlg-num">{pct(s.sceneIntensity)}</span>
+            </label>
+
+            <label className="dlg-row">
+              <span className="dlg-row-label">Glass</span>
+              <input
+                className="ap-range dlg-range"
+                type="range"
+                min={35}
+                max={100}
+                value={Math.round(s.paneGlass * 100)}
+                onChange={(e) => s.setPaneGlass(Number(e.target.value) / 100)}
+                style={{ '--fill': `${Math.round(((s.paneGlass - 0.35) / 0.65) * 100)}%` } as React.CSSProperties}
+              />
+              <span className="dlg-num">{pct(s.paneGlass)}</span>
+            </label>
+
+            <div className="dlg-row">
+              <span className="dlg-row-label">Interface font</span>
+              <div className="px seg dlg-seg" role="radiogroup" aria-label="Interface font">
+                {UI_FONTS.map((f) => (
+                  <button
+                    key={f.id}
+                    role="radio"
+                    aria-checked={s.uiFont === f.id}
+                    className={`px seg-btn${s.uiFont === f.id ? ' on' : ''}`}
+                    style={{ fontFamily: f.family }}
+                    onClick={() => { s.setUiFont(f.id); playSound('select') }}
+                    data-sound="none"
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="dlg-row">
+              <span className="dlg-row-label">Terminal text</span>
+              <div className="px seg dlg-seg dlg-stepper">
+                <button className="px seg-btn" data-sound="toggle" onClick={() => s.zoom(-1)} disabled={s.fontSize <= FONT_MIN} aria-label="Smaller">−</button>
+                <span className="dlg-num">{s.fontSize}px</span>
+                <button className="px seg-btn" data-sound="toggle" onClick={() => s.zoom(1)} disabled={s.fontSize >= FONT_MAX} aria-label="Larger">+</button>
+              </div>
+            </div>
+
+            <div className="dlg-row">
+              <span className="dlg-row-label">Sounds</span>
+              <input
+                className="ap-range dlg-range"
+                type="range"
+                min={0}
+                max={100}
+                value={Math.round(s.soundVolume * 100)}
+                disabled={!s.soundEnabled}
+                onChange={(e) => s.setSoundVolume(Number(e.target.value) / 100)}
+                onMouseUp={() => playSound('tap')}
+                style={{ '--fill': pct(s.soundVolume) } as React.CSSProperties}
+              />
+              <button
+                className={`dlg-switch${s.soundEnabled ? ' on' : ''}`}
+                role="switch"
+                aria-checked={s.soundEnabled}
+                aria-label="Sounds"
+                data-sound="toggle"
+                onClick={s.toggleSound}
+              >
+                <i />
+              </button>
             </div>
           </section>
-
-          <section className="ap-section">
-            <span className="px-label">Interface font</span>
-            <div className="ap-fonts">
-              {UI_FONTS.map((f) => (
-                <button
-                  key={f.id}
-                  className={`px ap-font${s.uiFont === f.id ? ' on' : ''}`}
-                  onClick={() => { s.setUiFont(f.id); playSound('select') }}
-                  data-sound="none"
-                >
-                  <span className="ap-font-sample" style={{ fontFamily: f.family }}>Aa</span>
-                  <span className="ap-font-name" style={{ fontFamily: f.family }}>{f.label}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-
-          <div className="ap-row">
-            <section className="ap-section">
-              <span className="px-label">Terminal text</span>
-              <div className="px seg ap-size">
-                <button className="px seg-btn" data-sound="toggle" onClick={() => s.zoom(-1)} disabled={s.fontSize <= FONT_MIN}>−</button>
-                <span className="ap-size-value">{s.fontSize}px</span>
-                <button className="px seg-btn" data-sound="toggle" onClick={() => s.zoom(1)} disabled={s.fontSize >= FONT_MAX}>+</button>
-              </div>
-            </section>
-
-            <section className="ap-section ap-grow">
-              <span className="px-label">Sounds</span>
-              <div className="ap-sound">
-                <button className={`px seg-btn ap-sound-toggle${s.soundEnabled ? ' on' : ''}`} data-sound="toggle" onClick={s.toggleSound}>
-                  <Icon name={s.soundEnabled ? 'sound' : 'mute'} pixel={1.25} />
-                  {s.soundEnabled ? 'On' : 'Off'}
-                </button>
-                <input
-                  className="ap-range"
-                  type="range"
-                  min={0}
-                  max={100}
-                  value={Math.round(s.soundVolume * 100)}
-                  disabled={!s.soundEnabled}
-                  onChange={(e) => s.setSoundVolume(Number(e.target.value) / 100)}
-                  onMouseUp={() => playSound('tap')}
-                  style={{ '--fill': `${Math.round(s.soundVolume * 100)}%` } as React.CSSProperties}
-                />
-              </div>
-            </section>
-          </div>
         </div>
       </div>
     </div>

@@ -113,7 +113,7 @@ const AgentConfigurator: React.FC<AgentConfiguratorProps> = ({ value, onChange, 
     >
       {/* ---- hotbar ---- */}
       <div className="loadout-row">
-        <span className="px-label">Hotbar · {count} {count === 1 ? 'pane' : 'panes'}</span>
+        <span className="dlg-label">Panes</span>
         <div className="px seg">
           {COUNTS.map((n) => (
             <button
@@ -129,7 +129,7 @@ const AgentConfigurator: React.FC<AgentConfiguratorProps> = ({ value, onChange, 
         </div>
       </div>
 
-      <div className="hotbar" style={{ gridTemplateColumns: `repeat(${count}, minmax(0, ${compact ? 46 : 54}px))` }}>
+      <div className="hotbar" style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 44px))` }}>
         {slots.map((id, i) => {
           const def = id ? resolveAgent(id) : SHELL
           return (
@@ -142,7 +142,7 @@ const AgentConfigurator: React.FC<AgentConfiguratorProps> = ({ value, onChange, 
                 title={`Slot ${i + 1}: ${def.builtin ? def.label : def.command}${id ? ' · right-click to clear' : ''}`}
               >
                 <span className="hotbar-num">{i + 1}</span>
-                <Mascot agent={def} pixel={compact ? 1.25 : 2} />
+                <Mascot agent={def} pixel={1.25} />
               </button>
               <span className="hotbar-name">{id ? def.short ?? def.label : 'shell'}</span>
             </div>
@@ -152,8 +152,8 @@ const AgentConfigurator: React.FC<AgentConfiguratorProps> = ({ value, onChange, 
 
       {/* ---- inventory ---- */}
       <div className="loadout-row">
-        <span className="px-label">Agents</span>
-        <span className="hint">click → slot {selected + 1} · shift-click fills all</span>
+        <span className="dlg-label">Agents</span>
+        <span className="hint">Click to place in pane {selected + 1} · Shift-click for every pane</span>
       </div>
 
       <div className="inventory">
@@ -168,12 +168,12 @@ const AgentConfigurator: React.FC<AgentConfiguratorProps> = ({ value, onChange, 
               onClick={(e) => place(id, e.shiftKey)}
               title={custom ? def.command : `${def.label}${def.command ? ` — runs \`${def.command}\`` : ' — a plain terminal'}`}
             >
-              <Mascot agent={def} />
+              <Mascot agent={def} pixel={1.25} />
               <span className="agent-card-text">
                 <span className="agent-card-name">{compact ? def.short ?? def.label : def.label}</span>
                 <span className="agent-card-meta">
-                  {installed === true && <><span className="dot ok" />ready</>}
-                  {installed === false && 'not found'}
+                  {installed === true && <><span className="dot ok" />Ready</>}
+                  {installed === false && 'Not installed'}
                   {installed === undefined && (custom ? def.command : def.maker)}
                 </span>
               </span>
@@ -199,7 +199,7 @@ const AgentConfigurator: React.FC<AgentConfiguratorProps> = ({ value, onChange, 
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustom() } }}
-          placeholder="any other command, e.g. aider --model sonnet"
+          placeholder="Any other command, e.g. aider --model sonnet"
           spellCheck={false}
         />
         <button className="px btn btn-ghost custom-cmd-add" onClick={addCustom} disabled={!draft.trim()}>

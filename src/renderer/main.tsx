@@ -28,6 +28,7 @@ import './styles/loadout.css'
 import './styles/polish.css'
 import './styles/refine.css'
 import './styles/brand.css'
+import './styles/dialogs.css'
 
 initTauriDzz()
 initPixelUnits()

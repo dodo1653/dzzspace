@@ -200,6 +200,7 @@ const Sidebar: React.FC = () => {
 
       {showKeys && (
         <div className="px sb-keys">
+          <div className="sb-keys-head dlg-label">Shortcuts</div>
           {SHORTCUT_HINTS.map((h) => (
             <div key={h.keys} className="sb-key-row">
               <span>{h.label}</span>
