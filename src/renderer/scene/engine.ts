@@ -169,11 +169,13 @@ vec3 asciiShade(vec2 fc) {
   vec3 col = rampSmooth(0.35 + L * 0.75);
   if (u_photo > 0.5) col = mix(col, s.rgb * 1.25, 0.75);
   else col = mix(col, u_accent, clamp(s.g * 1.3, 0.0, 0.9));
-  // push the scene's own colour a step further so each theme reads clearly
-  col = clamp(mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, 1.35), 0.0, 1.0);
+  // soft, light colour: keep about half the chroma and lift the glyphs toward
+  // a warm paper white, so the scene's hue reads as a tint, never a fill
+  col = mix(vec3(dot(col, vec3(0.299, 0.587, 0.114))), col, 0.68);
+  col = mix(col, vec3(0.93, 0.92, 0.89), 0.2 + 0.32 * L);
   // a faint wash of the glyph's colour behind it, so bright areas glow
-  vec3 base = mix(neutral(u_r0, 0.9), col, 0.05 + 0.2 * L * L);
-  return mix(base, col * (0.95 + 0.75 * L), ink);
+  vec3 base = mix(neutral(u_r0, 0.9), col, 0.04 + 0.1 * L * L);
+  return mix(base, col * (0.8 + 0.45 * L), ink);
 }
 
 void main() {
